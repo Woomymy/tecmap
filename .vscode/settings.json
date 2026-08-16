@@ -1,0 +1,10 @@
+{
+    "rust-analyzer.linkedProjects": [
+        "Cargo.toml"
+    ],
+    "evenBetterToml.schema.enabled": true,
+    "evenBetterToml.schema.associations": {
+        "Cargo.toml": "https://www.schemastore.org/cargo.json",
+        "**/Cargo.toml": "https://www.schemastore.org/cargo.json"
+    },
+}

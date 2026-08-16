@@ -1,0 +1,15 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/tecmap-api",
+    "crates/tecmap-db",
+    "crates/tecmap-db-provision"
+]
+
+[workspace.dependencies]
+diesel = { version = "2.2.0", features = ["postgres", "r2d2"] }
+dotenvy = "0.15"
+serde = { version = "1.0.229", features = ["derive"]}
+postgis_diesel = "2.2.0"
+tecmap-db = { path = "crates/tecmap-db" }
+thiserror = "2.0.20"

@@ -1,0 +1,15 @@
+---
+services:
+  db:
+    image: postgis/postgis:18-3.6-alpine
+    env_file: .env
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+
+volumes:
+  db-data:
+    external: false
+    driver: local
+

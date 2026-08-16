@@ -1,0 +1,14 @@
+[package]
+name = "tecmap-db-provision"
+version = "0.1.0"
+edition = "2024"
+description = "Tools to provision database with gtfs feed"
+
+[dependencies]
+csv = "1.4.0"
+diesel.workspace = true
+dotenvy.workspace = true
+serde.workspace = true
+postgis_diesel.workspace = true
+tecmap-db.workspace = true
+thiserror.workspace = true

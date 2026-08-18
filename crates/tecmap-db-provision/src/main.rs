@@ -1,78 +1,39 @@
-use diesel::{Connection, PgConnection, RunQueryDsl, dsl::insert_into, sql_query};
-use postgis_diesel::types::Point;
+use diesel::{Connection, PgConnection};
 use std::env;
-use tecmap_db::schema::stops::dsl::*;
 
 mod utils;
-use utils::error::Error;
-use crate::utils::gtfs_model as gtfs;
-use tecmap_db::models as db;
+mod import;
 
-// Estimated size of a chunk (insertion limit), 65535 values divided by 11 columns
-const CHUNK: usize = 65535 / 11;
+use utils::error::Error;
+
+use crate::import::{import_agencies, import_calendar, import_calendar_dates, import_routes, import_shapes, import_stops, import_stops_times, import_trips};
 
 fn main() -> Result<(), Error> {
     dotenvy::dotenv()?;
     let db_url = env::var("DATABASE_URL").unwrap_or(String::from(""));
     let mut connection = PgConnection::establish(&db_url)?;
+    let mut args = env::args();
 
-    let Some(stops_path) = env::args().nth(1) else { return Err(Error::InvalidUsage) };
-
+    let Some(csv_type) = args.nth(1) else { return Err(Error::InvalidUsage) };
+    let Some(csv_path) = args.next() else { return Err(Error::InvalidUsage) };
+    
     let mut reader = csv::ReaderBuilder::new()
         .flexible(true)
         .trim(csv::Trim::All)
-        .from_path(stops_path)?;
+        .from_path(csv_path)?;
 
-    let mut new_stops: Vec<db::NewStop> = Vec::with_capacity(CHUNK);
-
-    connection.transaction::<(), Error, _>(|connection| {
-        // Wait for the full transaction to finish before checking foreign keys (for parent stations)
-        sql_query("SET CONSTRAINTS stops_parent_station_fkey DEFERRED")
-            .execute(connection)?;
-
-        for record in reader.deserialize::<gtfs::StopCsv>() {
-            let stop = record?;
-
-            let point: Option<Point> = if let Some(latitude) = stop.stop_lat
-                && let Some(longitude) = stop.stop_lon {
-                Some(Point {
-                    x: longitude,
-                    y: latitude,
-                    srid: Some(4326),
-                })
-            } else {
-                None
-            };
-
-            new_stops.push(db::NewStop {
-                id: stop.stop_id,
-                code: stop.stop_code,
-                name: stop.stop_name,
-                desc: stop.stop_desc,
-                lat: stop.stop_lat,
-                lon: stop.stop_lon,
-                geom: point,
-                zone_id: stop.zone_id,
-                location_type: stop.location_type,
-                parent_station: stop.parent_station,
-                platform_code: stop.platform_code,
-            });
-
-            if new_stops.len() >= new_stops.capacity() {
-                insert_into(stops)
-                    .values(&new_stops)
-                    .execute(connection)?;
-                new_stops.clear();
-            }
+    connection.transaction::<(), Error, _>(move |connection| {
+        match csv_type.as_str() {
+            "stops" => import_stops(&mut reader, connection),
+            "agency" => import_agencies(&mut reader, connection),
+            "routes" => import_routes(&mut reader, connection),
+            "shapes" => import_shapes(&mut reader, connection),
+            "calendar" => import_calendar(&mut reader, connection),
+            "calendar_dates" => import_calendar_dates(&mut reader, connection),
+            "trips" => import_trips(&mut reader, connection),
+            "stop_times" => import_stops_times(&mut reader, connection),
+            _ => Err(Error::InvalidUsage)
         }
-
-        println!("Importing {} stops", new_stops.len());
-
-        insert_into(stops)
-            .values(new_stops)
-            .execute(connection)?;
-    
-        Ok(())
     })?;
 
     Ok(())

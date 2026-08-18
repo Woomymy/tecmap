@@ -1,7 +1,7 @@
 
 #[derive(thiserror::Error, Debug)]
 pub enum Error {
-    #[error("Invalid Usage. Usage: db-provision <stops.txt path>")]
+    #[error("Invalid Usage. Usage: db-provision <agency|stops|routes> <.txt path>")]
     InvalidUsage,
     #[error("Dot env loading error")]
     DotEnvError(#[from] dotenvy::Error),

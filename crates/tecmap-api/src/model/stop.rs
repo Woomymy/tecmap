@@ -1,6 +1,7 @@
 use diesel::{deserialize::QueryableByName, pg::Pg};
 use serde::Serialize;
 use diesel::sql_types::*;
+use tecmap_db::models::{Stop, StopLine};
 
 #[derive(QueryableByName, Serialize)]
 #[diesel(check_for_backend(Pg))]
@@ -13,4 +14,11 @@ pub struct StopSummaryDto {
     pub lat: f64,
     #[diesel(sql_type = Double)]
     pub lon: f64,
+}
+
+#[derive(Serialize)]
+pub struct StopsDetailsResponse {
+    #[serde(flatten)]
+    pub stop: Stop,
+    pub lines: Vec<StopLine>
 }

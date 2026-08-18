@@ -1,10 +1,20 @@
-use diesel::Insertable;
+use diesel::{
+    Insertable, Selectable,
+    associations::Identifiable,
+    deserialize::{Queryable, QueryableByName},
+    pg::Pg,
+};
 use postgis_diesel::types::Point;
-use super::schema::*;
+use serde::Serialize;
 
-#[derive(Insertable)]
-#[diesel(table_name = stops)]
-pub struct NewStop {
+use crate::schema::stops;
+
+#[derive(Insertable, Queryable, QueryableByName, Selectable, Serialize, Identifiable)]
+#[diesel(
+    table_name = stops,
+    check_for_backend(Pg)
+)]
+pub struct Stop {
     pub id: String,
     pub code: Option<String>,
     pub name: String,

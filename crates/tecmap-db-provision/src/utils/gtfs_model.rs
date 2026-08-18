@@ -1,4 +1,6 @@
+use chrono::NaiveDate;
 use serde::Deserialize;
+use crate::utils::deserialize::{deserialize_ymd, deserialize_gtfs_time, deserialize_bool_from_gtfs};
 
 #[derive(Debug, Deserialize)]
 pub struct StopCsv {
@@ -13,3 +15,91 @@ pub struct StopCsv {
     pub parent_station: Option<String>,
     pub platform_code: Option<String>,
 }
+
+#[derive(Debug, Deserialize)]
+pub struct AgencyCsv {
+    pub agency_id: String,
+    pub agency_name: String,
+    pub agency_url: String,
+    pub agency_timezone: String,
+    pub agency_lang: String,
+    pub agency_phone: String
+}
+
+#[derive(Debug, Deserialize)]
+pub struct RouteCsv {
+    pub route_id: String,
+    pub agency_id: String,
+    pub route_short_name: String,
+    pub route_long_name: String,
+    pub route_desc: Option<String>,
+    pub route_type: i16,
+    pub route_url: Option<String>,
+    pub route_color: Option<String>
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ShapeCsv {
+    pub shape_id: String,
+    pub shape_pt_lat: f64,
+    pub shape_pt_lon: f64,
+    pub shape_pt_sequence: i32
+}
+
+
+#[derive(Debug, Deserialize)]
+pub struct CalendarExceptionCsv {
+    pub service_id: String,
+    #[serde(deserialize_with = "deserialize_ymd")]
+    pub date: NaiveDate,
+    pub exception_type: i16
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CalendarServiceCsv {
+    pub service_id: String,
+    #[serde(deserialize_with = "deserialize_bool_from_gtfs")]
+    pub monday: bool,
+    #[serde(deserialize_with = "deserialize_bool_from_gtfs")]
+    pub tuesday: bool,
+    #[serde(deserialize_with = "deserialize_bool_from_gtfs")]
+    pub wednesday: bool,
+    #[serde(deserialize_with = "deserialize_bool_from_gtfs")]
+    pub thursday: bool,
+    #[serde(deserialize_with = "deserialize_bool_from_gtfs")]
+    pub friday: bool,
+    #[serde(deserialize_with = "deserialize_bool_from_gtfs")]
+    pub saturday: bool,
+    #[serde(deserialize_with = "deserialize_bool_from_gtfs")]
+    pub sunday: bool,
+    #[serde(deserialize_with = "deserialize_ymd")]
+    pub start_date: NaiveDate,
+    #[serde(deserialize_with = "deserialize_ymd")]
+    pub end_date: NaiveDate
+}
+
+#[derive(Debug, Deserialize)]
+pub struct TripCsv {
+    pub route_id: String,
+    pub service_id: String,
+    pub trip_id: String,
+    pub trip_short_name: Option<String>,
+    pub direction_id: Option<i16>,
+    pub block_id: Option<String>,
+    pub shape_id: Option<String>,
+    pub trip_headsign: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct StopTimeCsv {
+    pub trip_id: String,
+    #[serde(deserialize_with = "deserialize_gtfs_time")]
+    pub arrival_time: i32,
+    #[serde(deserialize_with = "deserialize_gtfs_time")]
+    pub departure_time: i32,
+    pub stop_id: String,
+    pub stop_sequence: i16,
+    pub pickup_type: i16,
+    pub drop_off_type: i16,
+}
+

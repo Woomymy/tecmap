@@ -1,0 +1,13 @@
+
+.stop-info-popup .maplibregl-popup-content {
+    padding: 5px;
+    background-color: #333;
+    color: white;
+
+    .stop-lines {
+        p span {
+            padding: 4px;
+            border-radius: 2pt;
+        }
+    }
+}

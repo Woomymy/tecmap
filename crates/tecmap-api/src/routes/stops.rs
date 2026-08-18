@@ -1,40 +1,90 @@
 use actix_web::{HttpResponse, Responder, get, web};
 use diesel::{prelude::*, sql_types::Double};
 use serde_json::json;
+use tecmap_db::{
+    models::{Stop, StopLine},
+    schema::stops,
+    view_schema::stop_lines,
+};
 
-use crate::{DbPool, errors::ApiError, model::{stop::StopSummaryDto, viewbox::Viewbox}};
+use crate::{
+    DbPool,
+    errors::ApiError,
+    model::{
+        stop::{StopSummaryDto, StopsDetailsResponse},
+        viewbox::Viewbox,
+    },
+};
 
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/stops")
             .service(get_stops_count)
             .service(get_stops_geojson)
+            .service(get_stop_details),
     );
 }
 
-#[get("/count")]
-async fn get_stops_count(
-    pool: web::Data<DbPool>
+#[get("/details/{stop_id}")]
+async fn get_stop_details(
+    path: web::Path<String>,
+    pool: web::Data<DbPool>,
 ) -> actix_web::Result<impl Responder> {
+    let stop_id = path.into_inner();
+    let details = web::block(move || -> Result<StopsDetailsResponse, ApiError> {
+        let mut connection = pool.get().map_err(ApiError::DbPool)?;
+
+        let stop = stops::table
+            .select(Stop::as_select())
+            .filter(stops::id.eq(&stop_id))
+            .get_result::<Stop>(&mut connection)
+            .map_err(|e| {
+                if e == diesel::NotFound {
+                    ApiError::NotFound("stop")
+                } else {
+                    ApiError::DbTransaction(e)
+                }
+            })?;
+
+        let lines = stop_lines::table
+            .select(StopLine::as_select())
+            .filter(stop_lines::stop_id.eq(&stop_id))
+            .load::<StopLine>(&mut connection)
+            .map_err(|e| {
+                if e == diesel::NotFound {
+                    ApiError::NotFound("stop")
+                } else {
+                    ApiError::DbTransaction(e)
+                }
+            })?;
+
+        Ok(StopsDetailsResponse { stop, lines })
+    })
+    .await??;
+
+    Ok(HttpResponse::Ok().json(json!(details)))
+}
+
+#[get("/count")]
+async fn get_stops_count(pool: web::Data<DbPool>) -> actix_web::Result<impl Responder> {
     let count = web::block(move || -> Result<i64, ApiError> {
         let mut connection = pool.get().map_err(ApiError::DbPool)?;
-        tecmap_db::schema::stops::table.count()
+        tecmap_db::schema::stops::table
+            .count()
             .get_result::<i64>(&mut connection)
             .map_err(ApiError::DbTransaction)
     })
     .await??;
 
-    Ok(
-        HttpResponse::Ok().json(json!({
-            "count": count
-        }))
-    )
+    Ok(HttpResponse::Ok().json(json!({
+        "count": count
+    })))
 }
 
 #[get("/geojson")]
 async fn get_stops_geojson(
     pool: web::Data<DbPool>,
-    params: web::Query<Viewbox>
+    params: web::Query<Viewbox>,
 ) -> actix_web::Result<impl Responder> {
     let stops = web::block(move || {
         let mut connection = pool.get().map_err(ApiError::DbPool)?;
@@ -45,7 +95,7 @@ async fn get_stops_geojson(
             FROM stops
             WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)
             ORDER BY id
-            "#
+            "#,
         )
         .bind::<Double, _>(params.min_lon)
         .bind::<Double, _>(params.min_lat)

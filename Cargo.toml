@@ -7,9 +7,10 @@ members = [
 ]
 
 [workspace.dependencies]
-diesel = { version = "2.2.0", features = ["postgres", "r2d2"] }
+diesel = { version = "2.2.0", features = ["postgres", "r2d2", "chrono"] }
 dotenvy = "0.15"
 serde = { version = "1.0.229", features = ["derive"]}
-postgis_diesel = "2.2.0"
+postgis_diesel = { version =  "2.2.0", features = ["serde_geojson"] }
 tecmap-db = { path = "crates/tecmap-db" }
 thiserror = "2.0.20"
+chrono = "0.4.45"

@@ -2,7 +2,7 @@ use actix_web::{HttpResponse, Responder, get, web};
 use diesel::{prelude::*, sql_types::Double};
 use serde_json::json;
 use tecmap_db::{
-    models::{Stop, StopLine},
+    models::{Stop, StopLine, StopSummary},
     schema::stops,
     view_schema::stop_lines,
 };
@@ -11,7 +11,7 @@ use crate::{
     DbPool,
     errors::ApiError,
     model::{
-        stop::{StopSummaryDto, StopsDetailsResponse},
+        stop::{StopsDetailsResponse},
         viewbox::Viewbox,
     },
 };
@@ -91,7 +91,7 @@ async fn get_stops_geojson(
 
         diesel::sql_query(
             r#"
-            SELECT id, name, ST_X(geom::geometry) AS lon, ST_Y(geom::geometry) AS lat
+            SELECT id, ST_X(geom::geometry) AS lon, ST_Y(geom::geometry) AS lat
             FROM stops
             WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)
             ORDER BY id
@@ -101,7 +101,7 @@ async fn get_stops_geojson(
         .bind::<Double, _>(params.min_lat)
         .bind::<Double, _>(params.max_lon)
         .bind::<Double, _>(params.max_lat)
-        .load::<StopSummaryDto>(&mut connection)
+        .load::<StopSummary>(&mut connection)
         .map_err(ApiError::DbTransaction)
     })
     .await??;
@@ -117,8 +117,7 @@ async fn get_stops_geojson(
                     "coordinates": [s.lon, s.lat]
                 },
                 "properties": {
-                    "id": s.id,
-                    "name": s.name
+                    "id": s.id
                 }
             })
         })

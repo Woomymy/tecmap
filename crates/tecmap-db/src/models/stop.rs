@@ -27,3 +27,14 @@ pub struct Stop {
     pub parent_station: Option<String>,
     pub platform_code: Option<String>,
 }
+
+#[derive(Queryable, QueryableByName, Selectable, Serialize)]
+#[diesel(
+    table_name = stops,
+    check_for_backend(Pg)
+)]
+pub struct StopSummary {
+    pub id: String,
+    pub lat: Option<f64>,
+    pub lon: Option<f64>,
+}

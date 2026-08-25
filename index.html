@@ -146,6 +146,23 @@
                                     ).join('')}
                                 </div>
                             `);
+
+                            const next_busses_text = await fetch(`${API_BASE}/stops/next_busses/${f.properties?.id}`);
+                            const next_busses = await next_busses_text.json();
+                            
+                            const next_busses_popup = new maplibregl.Popup({ anchor: 'bottom', className: 'next_busses_popup' })
+                            .setLngLat([lon, lat])
+                            .setHTML(`
+                                    ${next_busses.map(bus =>
+                                        `<p>
+                                            ${Math.floor(bus.departure_time / 3600)}:${Math.floor((bus.departure_time % 3600) / 60)}
+                                            <span style="background-color: #${bus.route_color}; color: black;" class="route-name">
+                                            ${bus.route_short_name}
+                                        </span> - ${bus.trip_headsign} - ${bus.trip_last_stop_name}</p>`
+                                    ).join('')}
+                                `
+                            )
+                            .addTo(map);
                         }
                     });
 

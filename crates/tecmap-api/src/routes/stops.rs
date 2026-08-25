@@ -1,7 +1,9 @@
 use actix_web::{HttpResponse, Responder, get, web};
+use chrono::Local;
 use diesel::{prelude::*, sql_types::Double};
 use serde_json::json;
 use tecmap_db::{
+    functions::get_next_busses_at_stop::{NextBussesAtStopResponse, get_next_busses_at_stop},
     models::{Stop, StopLine, StopSummary},
     schema::stops,
     view_schema::stop_lines,
@@ -10,10 +12,7 @@ use tecmap_db::{
 use crate::{
     DbPool,
     errors::ApiError,
-    model::{
-        stop::{StopsDetailsResponse},
-        viewbox::Viewbox,
-    },
+    model::{stop::StopsDetailsResponse, viewbox::Viewbox},
 };
 
 pub fn config(cfg: &mut web::ServiceConfig) {
@@ -21,8 +20,26 @@ pub fn config(cfg: &mut web::ServiceConfig) {
         web::scope("/stops")
             .service(get_stops_count)
             .service(get_stops_geojson)
-            .service(get_stop_details),
+            .service(get_stop_details)
+            .service(get_next_busses),
     );
+}
+
+#[get("/next_busses/{stop_id}")]
+async fn get_next_busses(
+    path: web::Path<String>,
+    pool: web::Data<DbPool>,
+) -> actix_web::Result<impl Responder> {
+    let stop_id = path.into_inner();
+    let next = web::block(move || -> Result<Vec<NextBussesAtStopResponse>, ApiError> {
+        let mut conn = pool.get().map_err(ApiError::DbPool)?;
+
+        get_next_busses_at_stop(&mut conn, stop_id, Local::now().naive_local(), 10)
+            .map_err(ApiError::DbTransaction)
+    })
+    .await??;
+
+    Ok(HttpResponse::Ok().json(json!(next)))
 }
 
 #[get("/details/{stop_id}")]

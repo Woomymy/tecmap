@@ -7,8 +7,14 @@ use diesel::{
 use prost::Message;
 use redis::{AsyncCommands, RedisError, aio::ConnectionManager, geo::Coord};
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 use tecmap_common::proto::{FeedMessage, vehicle_position::VehicleStopStatus};
 use tecmap_db::schema::routes;
+use tokio::sync::broadcast::Sender;
+
+use crate::enums::IngestorMessage;
+
+pub mod enums;
 
 pub type DbPool = diesel::r2d2::Pool<diesel::r2d2::ConnectionManager<diesel::PgConnection>>;
 
@@ -70,6 +76,7 @@ pub struct VehicleDto {
 pub async fn start_gtfs_rt_ingestor_worker(
     mut connection: ConnectionManager,
     dbpool: DbPool,
+    msg_tx: Sender<IngestorMessage>,
     feed_url: String,
     feed_interval: u64,
 ) -> () {
@@ -105,8 +112,11 @@ pub async fn start_gtfs_rt_ingestor_worker(
 
         let mut pipe = redis::pipe();
 
+        let mut vehicles_updated = false;
+        let mut new_vehicles: Vec<VehicleDto> = Vec::with_capacity(4096);
         for entity in feed_message.entity {
             if let Some(vehicle) = entity.vehicle {
+                vehicles_updated = true;
                 if let (Some(v_pos), Some(v_desc), Some(v_trip)) = (
                     vehicle.position.as_ref(),
                     vehicle.vehicle.as_ref(),
@@ -121,21 +131,21 @@ pub async fn start_gtfs_rt_ingestor_worker(
                     )
                     .await;
 
+                    let vehicle = VehicleDto {
+                        vehicle_id: v_desc.id().to_string(),
+                        pos_lat: v_pos.latitude,
+                        pos_lon: v_pos.longitude,
+                        speed: v_pos.speed(),
+                        bearing: v_pos.bearing(),
+                        next_stop_id: vehicle.stop_id,
+                        next_stop_sequence: vehicle.current_stop_sequence,
+                        is_stopped,
+                        route_color,
+                        route_short_name,
+                    };
                     pipe.set_ex(
                         format!("rt:trip_vehicles:{}", v_trip.trip_id()),
-                        serde_json::to_string(&VehicleDto {
-                            vehicle_id: v_desc.id().to_string(),
-                            pos_lat: v_pos.latitude,
-                            pos_lon: v_pos.longitude,
-                            speed: v_pos.speed(),
-                            bearing: v_pos.bearing(),
-                            next_stop_id: vehicle.stop_id,
-                            next_stop_sequence: vehicle.current_stop_sequence,
-                            is_stopped,
-                            route_color,
-                            route_short_name,
-                        })
-                        .unwrap(),
+                        serde_json::to_string(&vehicle).unwrap(),
                         60,
                     );
                     // Store an alias
@@ -148,6 +158,8 @@ pub async fn start_gtfs_rt_ingestor_worker(
                             v_trip.trip_id(),
                         ),
                     );
+
+                    new_vehicles.push(vehicle);
                 }
             }
 
@@ -158,5 +170,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
         }
 
         let _: Result<(), RedisError> = pipe.query_async(&mut connection).await;
+
+        let _ = msg_tx.send(IngestorMessage::VehiclePositionsUpdated);
     }
 }

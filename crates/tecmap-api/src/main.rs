@@ -1,13 +1,15 @@
-use tecmap_api::routes;
+use tecmap_api::routes::{self, ws};
 use actix_cors::Cors;
 use actix_web::{App, HttpServer, web};
-use diesel::{PgConnection, r2d2::{self, ConnectionManager}};
-use tecmap_rt_ingestor::start_gtfs_rt_ingestor_worker;
+use diesel::{PgConnection, r2d2};
+use tokio::sync::broadcast;
+use tecmap_rt_ingestor::{enums::IngestorMessage, start_gtfs_rt_ingestor_worker};
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     dotenvy::dotenv().unwrap();
 
+    let (tx, _)= broadcast::channel::<IngestorMessage>(16);
     let db_url = std::env::var("DATABASE_URL").unwrap();
     let cm = r2d2::ConnectionManager::<PgConnection>::new(&db_url);
     let pool = r2d2::Pool::builder()
@@ -17,16 +19,20 @@ async fn main() -> std::io::Result<()> {
     let redis_cm = redis::aio::ConnectionManager::new(redis_client).await.unwrap();
     let vehicles_cm = redis_cm.clone();
 
-    tokio::spawn(start_gtfs_rt_ingestor_worker(vehicles_cm, pool.clone(), std::env::var("GTFS_RT_VEHICLES_URL").unwrap(), 8));
+    tokio::spawn(
+        start_gtfs_rt_ingestor_worker(vehicles_cm, pool.clone(), tx.clone(), std::env::var("GTFS_RT_VEHICLES_URL").unwrap(), 8)
+    );
 
     HttpServer::new(move || {
         App::new()
             .wrap(Cors::permissive())
             .app_data(web::Data::new(pool.clone()))
             .app_data(web::Data::new(redis_cm.clone()))
+            .app_data(web::Data::new(tx.clone()))
             .configure(routes::base::config)
             .configure(routes::stops::config)
             .configure(routes::vehicles::config)
+            .service(ws::websocket)
     })
     .bind(("0.0.0.0", 8080))?
     .run()

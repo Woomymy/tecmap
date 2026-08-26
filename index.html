@@ -29,13 +29,13 @@
         import * as maplibregl from 'https://unpkg.com/maplibre-gl@^6.3.0/dist/maplibre-gl.mjs';
 
         const API_BASE = "http://shallot.lan:8080"
+        const WS_BASE = "ws://shallot.lan:8080"
 
         // Bounding box approximative de la Belgique: [west, south, east, north]
         const belgiumBounds = [2.51, 49.52, 6.15, 51.47];
 
         let currentDisplay = "stops";
-
-
+        let ws = null;
 
         const map = new maplibregl.Map({
             container: 'map', // container id
@@ -64,20 +64,22 @@
             zoom: 2 // starting zoom
         });
 
+        map.on('load', initWebSockets);
+
         // Only target belgium
         map.fitBounds([[belgiumBounds[0], belgiumBounds[1]], [belgiumBounds[2], belgiumBounds[3]]], {
             padding: 20
         });
         map.setMaxBounds([[2.2, 49.3], [6.6, 51.7]]);
 
-                function setLayersVisibility(type, visible) {
+        function setLayersVisibility(type, visible) {
             const visibility = visible ? 'visible' : 'none';
             const layers = [`${type}-clusters`, `${type}-cluster-count`, `${type}-points`];
-           
+
             if (type === "vehicles") {
                 layers.push("vehicles-points-text")
             }
-            
+
             layers.forEach(layerId => {
                 if (map.getLayer(layerId)) {
                     map.setLayoutProperty(layerId, 'visibility', visibility);
@@ -88,6 +90,15 @@
         map.on('moveend', () => {
             const b = map.getBounds();
             const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+
+            if (!!ws) {
+                ws.send(JSON.stringify({
+                    min_lat: b.getSouth(),
+                    min_lon: b.getWest(),
+                    max_lat: b.getNorth(),
+                    max_lon: b.getEast()
+                }))
+            }
 
             if (currentDisplay === "stops") {
                 setLayersVisibility("vehicles", false);
@@ -346,9 +357,10 @@
                     }
 
                 })
-            }})
+            }
+        })
 
-            // Attachement des clics sur les boutons
+        // Attachement des clics sur les boutons
         const btnStops = document.getElementById('btn-stops');
         const btnVehicles = document.getElementById('btn-vehicles');
 
@@ -364,13 +376,27 @@
             btnStops.classList.remove('active');
         });
 
-            map.on('mouseenter', 'stops-clusters', () => {
-                map.getCanvas().style.cursor = 'pointer';
-            })
+        map.on('mouseenter', 'stops-clusters', () => {
+            map.getCanvas().style.cursor = 'pointer';
+        })
 
-            map.on('mouseleave', 'stops-clusters', () => {
-                map.getCanvas().style.cursor = '';
-            })
+        map.on('mouseleave', 'stops-clusters', () => {
+            map.getCanvas().style.cursor = '';
+        })
+
+        function initWebSockets() {
+            ws = new WebSocket(`${WS_BASE}/ws/vehicles`);
+
+            ws.onmessage = (ev) => {
+                const geojson = JSON.parse(ev.data);
+                map.getSource("vehicles")?.setData(geojson);
+            }
+
+            ws.onclose = () => {
+                // Réessayer de se connecter
+                setTimeout(initWebSockets, 3000);
+            }
+        }
 
     </script>
 </body>

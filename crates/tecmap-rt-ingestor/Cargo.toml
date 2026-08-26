@@ -1,0 +1,16 @@
+[package]
+name = "tecmap-rt-ingestor"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+redis.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tecmap-common.workspace = true
+tecmap-db.workspace = true
+reqwest = "0.13.4"
+prost.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+diesel.workspace = true

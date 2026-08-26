@@ -1,7 +1,8 @@
 use tecmap_api::routes;
 use actix_cors::Cors;
 use actix_web::{App, HttpServer, web};
-use diesel::{PgConnection, r2d2};
+use diesel::{PgConnection, r2d2::{self, ConnectionManager}};
+use tecmap_rt_ingestor::start_gtfs_rt_ingestor_worker;
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -12,13 +13,20 @@ async fn main() -> std::io::Result<()> {
     let pool = r2d2::Pool::builder()
         .build(cm)
         .expect("Database URL invalid");
+    let redis_client = redis::Client::open("redis://127.0.0.1:6379").unwrap();
+    let redis_cm = redis::aio::ConnectionManager::new(redis_client).await.unwrap();
+    let vehicles_cm = redis_cm.clone();
+
+    tokio::spawn(start_gtfs_rt_ingestor_worker(vehicles_cm, pool.clone(), std::env::var("GTFS_RT_VEHICLES_URL").unwrap(), 8));
 
     HttpServer::new(move || {
         App::new()
             .wrap(Cors::permissive())
             .app_data(web::Data::new(pool.clone()))
+            .app_data(web::Data::new(redis_cm.clone()))
             .configure(routes::base::config)
             .configure(routes::stops::config)
+            .configure(routes::vehicles::config)
     })
     .bind(("0.0.0.0", 8080))?
     .run()

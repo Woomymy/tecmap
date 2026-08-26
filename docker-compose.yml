@@ -11,6 +11,12 @@ services:
       - db-data:/var/lib/postgresql
       - /etc/timezone:/etc/timezone
 
+  redis:
+    image: valkey/valkey-bundle:9.1.1-alpine
+    restart: always
+    ports:
+      - "127.0.0.1:6379:6379"
+
 volumes:
   db-data:
     external: false

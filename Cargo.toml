@@ -2,15 +2,25 @@
 resolver = "3"
 members = [
     "crates/tecmap-api",
+    "crates/tecmap-common",
     "crates/tecmap-db",
-    "crates/tecmap-db-provision"
+    "crates/tecmap-db-provision",
+    "crates/tecmap-rt-ingestor"
 ]
 
 [workspace.dependencies]
 diesel = { version = "2.2.0", features = ["postgres", "r2d2", "chrono"] }
 dotenvy = "0.15"
 serde = { version = "1.0.229", features = ["derive"]}
+serde_json = "1.0.151"
 postgis_diesel = { version =  "2.2.0", features = ["serde_geojson"] }
 tecmap-db = { path = "crates/tecmap-db" }
 thiserror = "2.0.20"
 chrono = "0.4.45"
+prost = "0.14"
+prost-types = "0.14"
+prost-build = "0.14.4"
+redis = { version = "1", features = ["tokio-comp", "connection-manager", "json"] }
+tokio = { version = "1.53.1" }
+tecmap-common = { path = "crates/tecmap-common" }
+tecmap-rt-ingestor = { path = "crates/tecmap-rt-ingestor" }

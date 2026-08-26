@@ -171,6 +171,8 @@ pub async fn start_gtfs_rt_ingestor_worker(
 
         let _: Result<(), RedisError> = pipe.query_async(&mut connection).await;
 
-        let _ = msg_tx.send(IngestorMessage::VehiclePositionsUpdated);
+        if vehicles_updated {
+            let _ = msg_tx.send(IngestorMessage::VehiclePositionsUpdated);
+        }
     }
 }

@@ -1,31 +1,50 @@
-use tecmap_api::routes::{self, ws};
 use actix_cors::Cors;
 use actix_web::{App, HttpServer, web};
 use diesel::{PgConnection, r2d2};
-use tokio::sync::broadcast;
+use tecmap_api::routes::{self, ws};
 use tecmap_rt_ingestor::{enums::IngestorMessage, start_gtfs_rt_ingestor_worker};
+use tokio::sync::broadcast;
+use tracing::info;
+use tracing_actix_web::TracingLogger;
+use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     dotenvy::dotenv().unwrap();
 
-    let (tx, _)= broadcast::channel::<IngestorMessage>(16);
+    tracing_subscriber::fmt()
+        .with_env_filter("info,actix_web=info,tracing_actix_web=info")
+    // Uncomment to enable http requests logging
+    //    .with_span_events(FmtSpan::CLOSE)
+        .init();
+
+    let (tx, _) = broadcast::channel::<IngestorMessage>(16);
+
     let db_url = std::env::var("DATABASE_URL").unwrap();
     let cm = r2d2::ConnectionManager::<PgConnection>::new(&db_url);
     let pool = r2d2::Pool::builder()
         .build(cm)
         .expect("Database URL invalid");
+
     let redis_client = redis::Client::open("redis://127.0.0.1:6379").unwrap();
-    let redis_cm = redis::aio::ConnectionManager::new(redis_client).await.unwrap();
+    let redis_cm = redis::aio::ConnectionManager::new(redis_client)
+        .await
+        .unwrap();
     let vehicles_cm = redis_cm.clone();
 
-    tokio::spawn(
-        start_gtfs_rt_ingestor_worker(vehicles_cm, pool.clone(), tx.clone(), std::env::var("GTFS_RT_VEHICLES_URL").unwrap(), 8)
-    );
+    info!("Starting workers and server");
+    tokio::spawn(start_gtfs_rt_ingestor_worker(
+        vehicles_cm,
+        pool.clone(),
+        tx.clone(),
+        std::env::var("GTFS_RT_VEHICLES_URL").unwrap(),
+        8,
+    ));
 
     HttpServer::new(move || {
         App::new()
             .wrap(Cors::permissive())
+            .wrap(TracingLogger::default())
             .app_data(web::Data::new(pool.clone()))
             .app_data(web::Data::new(redis_cm.clone()))
             .app_data(web::Data::new(tx.clone()))

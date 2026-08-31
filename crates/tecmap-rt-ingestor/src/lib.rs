@@ -1,77 +1,19 @@
-use std::{collections::HashMap, time::Duration};
+use std::time::Duration;
 
-use diesel::{
-    RunQueryDsl,
-    query_dsl::methods::{FindDsl, SelectDsl},
-};
 use prost::Message;
-use redis::{AsyncCommands, RedisError, aio::ConnectionManager, geo::Coord};
-use serde::{Deserialize, Serialize};
-use serde_json::json;
+use redis::{RedisError, aio::ConnectionManager, geo::Coord};
 use tecmap_common::proto::{FeedMessage, vehicle_position::VehicleStopStatus};
-use tecmap_db::schema::routes;
 use tokio::sync::broadcast::Sender;
 
 use crate::enums::IngestorMessage;
 
 pub mod enums;
+pub mod model;
+pub mod util;
 
+use model::*;
+use util::*;
 pub type DbPool = diesel::r2d2::Pool<diesel::r2d2::ConnectionManager<diesel::PgConnection>>;
-
-pub async fn get_route_color_and_short_name(
-    rd_connection: &mut ConnectionManager,
-    db_connection: &mut diesel::PgConnection,
-    route_id: &str,
-) -> (String, String) {
-    if let Ok(result) = rd_connection
-        .hgetall(format!("static:route:{}", route_id))
-        .await
-    {
-        let result: HashMap<String, String> = result;
-        if let (Some(color), Some(short_name)) = (
-            result.get("color").cloned(),
-            result.get("short_name").cloned(),
-        ) {
-            return (color, short_name);
-        }
-    }
-
-    match routes::table
-        .select((routes::color, routes::short_name))
-        .find(route_id)
-        .get_result::<(Option<String>, String)>(db_connection)
-    {
-        Ok(data) => {
-            let color = data.0.unwrap_or(String::from("#FFF"));
-            let short_name = data.1;
-            let keys = [("color", &color), ("short_name", &short_name)];
-
-            let _ = rd_connection
-                .hset_multiple::<String, &str, &String, String>(
-                    format!("static:route:{}", route_id),
-                    &keys,
-                )
-                .await;
-            (color, short_name)
-        }
-        // Fallback color
-        Err(_) => (String::from("#FFFFFF"), String::from("No")),
-    }
-}
-
-#[derive(Serialize, Deserialize)]
-pub struct VehicleDto {
-    pub vehicle_id: String,
-    pub pos_lat: f32,
-    pub pos_lon: f32,
-    pub speed: f32,
-    pub bearing: f32,
-    pub next_stop_id: Option<String>,
-    pub next_stop_sequence: Option<u32>,
-    pub is_stopped: bool,
-    pub route_color: String,
-    pub route_short_name: String,
-}
 
 pub async fn start_gtfs_rt_ingestor_worker(
     mut connection: ConnectionManager,
@@ -163,10 +105,60 @@ pub async fn start_gtfs_rt_ingestor_worker(
                 }
             }
 
-            //            if let Some(trip_update) = entity.trip_update {
-            //                pipe.set_ex("tripupdate:", value, seconds)
-            //                pipe.set("i", "i",);
-            //            }
+            if let Some(trip_update) = entity.trip_update {
+                let trip_id = trip_update.trip.trip_id();
+                let trip_update_key = format!("rt:trip_updates:{}", trip_id);
+
+                // Store the trip update data in redis
+                let update_data = [
+                    ("start_time", trip_update.trip.start_time()),
+                    ("start_date", trip_update.trip.start_date()),
+                    ("schedule_relation", trip_update.trip.schedule_relationship().as_str_name())
+                ];
+
+                pipe.hset_multiple::<&str, &str, &str>(
+                    &trip_update_key,
+                    &update_data
+                );
+                pipe.expire(&trip_update_key, 300);
+
+                let stop_times_key = format!("rt:stop_times_updates:{}", trip_id);
+
+                for stu in &trip_update.stop_time_update {
+                    let stop_id = match &stu.stop_id {
+                        Some(id) => id,
+                        None => continue
+                    };
+
+                    let stop_sequence = stu.stop_sequence();
+                    
+                    let arr_delay = match stu.arrival {
+                        Some(a) => a.delay(),
+                        None => 0
+                    };
+
+                    let dep_delay = match stu.departure {
+                        Some(d) => d.delay(),
+                        None => arr_delay
+                    };
+
+                    let dto = StopTimeUpdateDto {
+                        stop_id: stop_id.clone(),
+                        stop_sequence,
+                        arrival_delay: arr_delay,
+                        departure_delay: dep_delay,
+                        schedule_relationship: stu.schedule_relationship().as_str_name().to_string()
+                    };
+
+                    if let Ok(json) = serde_json::to_string(&dto) {
+                        pipe.zrembyscore(&stop_times_key, stop_sequence, stop_sequence);
+                        pipe.zadd(&stop_times_key, json, stop_sequence);
+                    }
+
+                    // Expire after 5 minutes
+                    pipe.expire(&stop_times_key, 300);
+                }
+            }
         }
 
         let _: Result<(), RedisError> = pipe.query_async(&mut connection).await;

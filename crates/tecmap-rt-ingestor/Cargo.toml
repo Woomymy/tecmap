@@ -14,3 +14,4 @@ prost.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 diesel.workspace = true
+tracing.workspace = true

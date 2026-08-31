@@ -11,3 +11,19 @@
         }
     }
 }
+
+.bus-on-time {
+    color: green;
+}
+
+.bus-not-on-time {
+    color: red;
+}
+
+.bus-no-rt {
+    color: gray;
+}
+
+.bus-skipped {
+    text-decoration: line-through;
+}

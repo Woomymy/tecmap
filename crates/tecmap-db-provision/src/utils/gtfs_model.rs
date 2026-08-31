@@ -98,7 +98,7 @@ pub struct StopTimeCsv {
     #[serde(deserialize_with = "deserialize_gtfs_time")]
     pub departure_time: i32,
     pub stop_id: String,
-    pub stop_sequence: i16,
+    pub stop_sequence: i32,
     pub pickup_type: i16,
     pub drop_off_type: i16,
 }

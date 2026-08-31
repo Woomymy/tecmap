@@ -109,7 +109,7 @@ diesel::table! {
         arrival_time -> Int4,
         departure_time -> Int4,
         stop_id -> Varchar,
-        stop_sequence -> Int2,
+        stop_sequence -> Int4,
         pickup_type -> Int2,
         drop_off_type -> Int2,
     }

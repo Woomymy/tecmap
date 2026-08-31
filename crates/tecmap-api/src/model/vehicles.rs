@@ -1,6 +1,6 @@
 use redis::{AsyncTypedCommands, aio::ConnectionManager};
 use serde_json::json;
-use tecmap_rt_ingestor::VehicleDto;
+use tecmap_rt_ingestor::model::VehicleDto;
 
 use crate::{errors::ApiError, model::viewbox::Viewbox};
 

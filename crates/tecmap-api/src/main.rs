@@ -33,11 +33,20 @@ async fn main() -> std::io::Result<()> {
     let vehicles_cm = redis_cm.clone();
 
     info!("Starting workers and server");
+    
     tokio::spawn(start_gtfs_rt_ingestor_worker(
         vehicles_cm,
         pool.clone(),
         tx.clone(),
         std::env::var("GTFS_RT_VEHICLES_URL").unwrap(),
+        8,
+    ));
+
+    tokio::spawn(start_gtfs_rt_ingestor_worker(
+        redis_cm.clone(),
+        pool.clone(),
+        tx.clone(),
+        std::env::var("GTFS_RT_TRIP_UPDATES_URL").unwrap(),
         8,
     ));
 

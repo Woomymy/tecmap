@@ -2413,6 +2413,7 @@ dependencies = [
  "tecmap-db",
  "thiserror",
  "tokio",
+ "tracing",
 ]
 
 [[package]]

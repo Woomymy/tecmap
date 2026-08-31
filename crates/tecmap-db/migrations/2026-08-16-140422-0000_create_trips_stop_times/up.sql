@@ -25,7 +25,7 @@ CREATE TABLE stop_times (
     arrival_time INT NOT NULL,
     departure_time INT NOT NULL,
     stop_id VARCHAR NOT NULL,
-    stop_sequence SMALLINT NOT NULL,
+    stop_sequence INT NOT NULL,
     pickup_type SMALLINT NOT NULL DEFAULT 0,
     drop_off_type SMALLINT NOT NULL DEFAULT 0,
 

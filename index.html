@@ -191,11 +191,14 @@
                                     .setLngLat([lon, lat])
                                     .setHTML(`
                                     ${next_busses.map(bus =>
-                                        `<p>
-                                            ${Math.floor(bus.departure_time / 3600)}:${Math.floor((bus.departure_time % 3600) / 60)}
-                                            <span style="background-color: #${bus.route_color}; color: black;" class="route-name">
-                                            ${bus.route_short_name}
-                                        </span> - ${bus.trip_headsign} - ${bus.trip_last_stop_name}</p>`
+                                        `<p class="${bus.data.schedule_relation == "SKIPPED" ? "bus-skipped" : ""}">
+                                            <span class="${bus.real_time ? bus.data.departure_delay != 0 ? "bus-not-on-time" : "bus-on-time" : "bus-no-rt" }" >
+                                                ${Math.floor(bus.data.departure_time / 3600)}:${Math.floor((bus.data.departure_time % 3600) / 60)}
+                                            </span>
+                                            ${bus.data.departure_delay != 0 ? `<span>${formatDelay(bus.data.departure_delay)}</span>` : ``}
+                                            <span style="background-color: #${bus.data.route_color}; color: black;" class="route-name">
+                                            ${bus.data.route_short_name}
+                                        </span> - ${bus.data.trip_headsign} - ${bus.data.trip_last_stop_name}</p>`
                                     ).join('')}
                                 `
                                     )
@@ -396,6 +399,13 @@
                 // Réessayer de se connecter
                 setTimeout(initWebSockets, 3000);
             }
+        }
+
+        function formatDelay(seconds) {
+            const sign = seconds > 0 ? "+" : "";
+            const minutes = Math.floor(seconds / 60);
+
+            return `${sign}${minutes} min.`
         }
 
     </script>

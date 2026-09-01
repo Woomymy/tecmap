@@ -1,14 +1,12 @@
 use diesel::{
-    Insertable,
-    associations::{Associations, Identifiable},
-    deserialize::{Queryable, QueryableByName},
-    pg::Pg,
+    Insertable, Selectable, associations::{Associations, Identifiable}, deserialize::{Queryable, QueryableByName}, pg::Pg,
 };
+use serde::Serialize;
 
 use crate::models::Trip;
 use crate::schema::stop_times;
 
-#[derive(Insertable, Queryable, QueryableByName, Identifiable, Associations)]
+#[derive(Debug, Serialize, Clone, Insertable, Queryable, QueryableByName, Identifiable, Associations, Selectable)]
 #[diesel(
     table_name = stop_times,
     check_for_backend(Pg),

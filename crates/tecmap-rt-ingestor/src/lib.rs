@@ -74,6 +74,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
                     .await;
 
                     let vehicle = VehicleDto {
+                        trip_id: v_trip.trip_id().to_string(),
                         vehicle_id: v_desc.id().to_string(),
                         pos_lat: v_pos.latitude,
                         pos_lon: v_pos.longitude,
@@ -130,7 +131,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         None => continue
                     };
 
-                    let stop_sequence = stu.stop_sequence();
+                    let stop_sequence = stu.stop_sequence() as i32;
                     
                     let arr_delay = match stu.arrival {
                         Some(a) => a.delay(),

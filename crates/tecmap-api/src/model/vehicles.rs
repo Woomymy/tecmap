@@ -77,7 +77,8 @@ pub async fn fetch_vehicles_in_viewbox(
                     "bearing": v.bearing,
                     "is_stopped": v.is_stopped,
                     "route_color": v.route_color,
-                    "route_short_name": v.route_short_name
+                    "route_short_name": v.route_short_name,
+                    "trip_id": v.trip_id,
                 }
             })
         }).collect();

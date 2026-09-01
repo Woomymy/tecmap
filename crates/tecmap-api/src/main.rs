@@ -60,6 +60,7 @@ async fn main() -> std::io::Result<()> {
             .configure(routes::base::config)
             .configure(routes::stops::config)
             .configure(routes::vehicles::config)
+            .configure(routes::trips::config)
             .service(ws::websocket)
     })
     .bind(("0.0.0.0", 8080))?

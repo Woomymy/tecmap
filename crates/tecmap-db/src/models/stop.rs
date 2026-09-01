@@ -9,7 +9,7 @@ use serde::Serialize;
 
 use crate::schema::stops;
 
-#[derive(Insertable, Queryable, QueryableByName, Selectable, Serialize, Identifiable)]
+#[derive(Debug, Clone, Insertable, Queryable, QueryableByName, Selectable, Serialize, Identifiable)]
 #[diesel(
     table_name = stops,
     check_for_backend(Pg)

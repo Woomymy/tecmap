@@ -27,3 +27,15 @@
 .bus-skipped {
     text-decoration: line-through;
 }
+
+.vehicle-info-popup {
+    max-width: 400px !important;
+    ul {
+        list-style-type: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+}

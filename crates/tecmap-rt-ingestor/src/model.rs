@@ -12,12 +12,13 @@ pub struct VehicleDto {
     pub is_stopped: bool,
     pub route_color: String,
     pub route_short_name: String,
+    pub trip_id: String,
 }
 
 #[derive(Serialize, Deserialize)]
 pub struct StopTimeUpdateDto {
     pub stop_id: String,
-    pub stop_sequence: u32,
+    pub stop_sequence: i32,
     pub arrival_delay: i32,
     pub departure_delay: i32,
     pub schedule_relationship: String

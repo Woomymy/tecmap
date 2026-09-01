@@ -73,11 +73,18 @@
         map.setMaxBounds([[2.2, 49.3], [6.6, 51.7]]);
 
         function setLayersVisibility(type, visible) {
+            let layers = [];
             const visibility = visible ? 'visible' : 'none';
-            const layers = [`${type}-clusters`, `${type}-cluster-count`, `${type}-points`];
+            if (type === "vehicles" || type === "stops") {
+                layers.push(`${type}-clusters`, `${type}-cluster-count`, `${type}-points`);
 
-            if (type === "vehicles") {
-                layers.push("vehicles-points-text")
+                if (type === "vehicles") {
+                    layers.push("vehicles-points-text")
+                }
+
+
+            } else if (type === "shapes") {
+                layers.push("route-shape-border-layer", "route-shape-layer");
             }
 
             layers.forEach(layerId => {
@@ -192,8 +199,8 @@
                                     .setHTML(`
                                     ${next_busses.map(bus =>
                                         `<p class="${bus.data.schedule_relation == "SKIPPED" ? "bus-skipped" : ""}">
-                                            <span class="${bus.real_time ? bus.data.departure_delay != 0 ? "bus-not-on-time" : "bus-on-time" : "bus-no-rt" }" >
-                                                ${Math.floor(bus.data.departure_time / 3600)}:${Math.floor((bus.data.departure_time % 3600) / 60)}
+                                            <span class="${getDelayClasses(bus.data.real_time, bus.data.departure_delay)}" >
+                                                ${formatTime(bus.data.departure_time)}
                                             </span>
                                             ${bus.data.departure_delay != 0 ? `<span>${formatDelay(bus.data.departure_delay)}</span>` : ``}
                                             <span style="background-color: #${bus.data.route_color}; color: black;" class="route-name">
@@ -294,54 +301,6 @@
                             }
                         })
 
-                        // popup point
-                        /*                        map.on("click", "vehicles-points", async (e) => {
-                                                    const f = e.features?.[0];
-                                                    if (!f) return;
-                                                    const [lon, lat] = f.geometry.coordinates;
-                                                    const name = f.properties?.name ?? "Vehicle";
-                        
-                                                    const popup = new maplibregl.Popup({ className: 'stop-info-popup' })
-                                                        .setLngLat([lon, lat])
-                                                        .setHTML(
-                                                            `<b>Chargement ...</b><br>${lat.toFixed(5)}, ${lon.toFixed(5)}`
-                                                        )
-                                                        .addTo(map);
-                        
-                                                    if (f.properties?.id) {
-                                                        const details_text = await fetch(`${API_BASE}/stops/details/${f.properties?.id}`);
-                                                        const details = await details_text.json();
-                                                        popup.setHTML(`
-                                                        <div class="stop-header">
-                                                            <p class="stop-name">${details.name}</p>
-                                                            <p class="stop-desc">${details.desc}</p>
-                                                        </div>
-                                                        <div class="stop-lines">
-                                                            ${details.lines.map(line =>
-                                                            `<p><span style="background-color: #${line.route_color}; color: black;" class="route-name">${line.route_short_name}</span> - ${line.heading}</p>`
-                                                        ).join('')}
-                                                        </div>
-                                                    `);
-                        
-                                                        const next_busses_text = await fetch(`${API_BASE}/stops/next_busses/${f.properties?.id}`);
-                                                        const next_busses = await next_busses_text.json();
-                        
-                                                        const next_busses_popup = new maplibregl.Popup({ anchor: 'bottom', className: 'next_busses_popup' })
-                                                            .setLngLat([lon, lat])
-                                                            .setHTML(`
-                                                            ${next_busses.map(bus =>
-                                                                `<p>
-                                                                    ${Math.floor(bus.departure_time / 3600)}:${Math.floor((bus.departure_time % 3600) / 60)}
-                                                                    <span style="background-color: #${bus.route_color}; color: black;" class="route-name">
-                                                                    ${bus.route_short_name}
-                                                                </span> - ${bus.trip_headsign} - ${bus.trip_last_stop_name}</p>`
-                                                            ).join('')}
-                                                        `
-                                                            )
-                                                            .addTo(map);
-                                                    }
-                                                });*/
-
                         // zoom sur cluster
                         map.on("click", "vehicles-clusters", async (e) => {
                             const features = map.queryRenderedFeatures(e.point, {
@@ -355,10 +314,81 @@
                             });
                         });
 
-                    } else {
-                        map.getSource("vehicles").setData(vehicles);
-                    }
+                        map.on("click", "vehicles-points", async (e) => {
+                            const f = e.features?.[0];
+                            if (!f) return;
+                            const [lon, lat] = f.geometry.coordinates;
 
+                            const popup = new maplibregl.Popup({ className: 'vehicle-info-popup' })
+                                .setLngLat([lon, lat])
+                                .setHTML(
+                                    `<b>Chargement ...</b><br>${lat.toFixed(5)}, ${lon.toFixed(5)}`
+                                )
+                                .addTo(map);
+
+                            const stops_data = await fetch(`${API_BASE}/trips/stops?trip_id=${f.properties.trip_id}`);
+                            const next_stops = await stops_data.json();
+
+                            const popup_html = `<ul>${next_stops.map(st => {
+                                return `<li class="${st.schedule_relationship == "SKIPPED" ? "bus-skipped" : ""}">
+                                    <span class="${getDelayClasses(st.real_time, st.departure_delay)}">${formatTime(st.arrival_time)} -> ${formatTime(st.departure_time)} ${formatDelay(st.departure_delay)}</span>
+                                    ${st.stop_info.name}${!!st.stop_info.desc ? ` (${st.stop_info.desc})` : ""}
+                                </li>`
+                            }).join('')}</ul>`;
+
+                            popup.setHTML(popup_html);
+
+                            console.log(f)
+                            // Add shape
+                            const shape_json = await fetch(`${API_BASE}/trips/shape?trip_id=${f.properties.trip_id}`)
+                            const shape = await shape_json.json();
+
+                            popup.on("close", () => {
+                                setLayersVisibility("shapes", false)
+                            })
+                            if (map.getSource("route-shape")) {
+                                map.getSource('route-shape').setData(shape);
+                                setLayersVisibility("shapes",  true)
+                            } else {
+                                map.addSource('route-shape', {
+                                    'type': 'geojson',
+                                    'data': shape
+                                });
+
+                                map.addLayer({
+                                    id: 'route-shape-border-layer',
+                                    type: 'line',
+                                    source: 'route-shape',
+                                    layout: {
+                                        'line-join': 'round',
+                                        'line-cap': 'round'
+                                    },
+                                    paint: {
+                                        'line-color': "#000",
+                                        'line-width': 8,
+                                        'line-opacity': 0.9
+                                    }
+                                })
+
+                                map.addLayer({
+                                    id: 'route-shape-layer',
+                                    type: 'line',
+                                    source: 'route-shape',
+                                    layout: {
+                                        'line-join': 'round',
+                                        'line-cap': 'round'
+                                    },
+                                    paint: {
+                                        'line-color': ["concat", "#", ["get", "route_color"]],
+                                        'line-width': 5,
+                                        'line-opacity': 0.9
+                                    }
+                                })
+
+
+                            }
+                        })
+                    }
                 })
             }
         })
@@ -406,6 +436,17 @@
             const minutes = Math.floor(seconds / 60);
 
             return `${sign}${minutes} min.`
+        }
+
+        function formatTime(seconds) {
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+
+            return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+        }
+
+        function getDelayClasses(real_time, departure_delay) {
+            return real_time ? departure_delay != 0 ? "bus-not-on-time" : "bus-on-time" : "bus-no-rt";
         }
 
     </script>

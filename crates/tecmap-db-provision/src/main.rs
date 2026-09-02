@@ -1,7 +1,9 @@
 use diesel::dsl::insert_into;
 use diesel::{prelude::*, update};
 use diesel::{Connection, OptionalExtension, PgConnection, RunQueryDsl, SelectableHelper};
+use diesel_migrations::{MigrationHarness};
 use sloggrs::info;
+use tecmap_db::MIGRATIONS;
 use tecmap_db::models::FeedInfo;
 use tecmap_db::schema::feed_info::dsl::feed_info;
 use tecmap_db::schema::feed_info as feed_info_table;
@@ -49,6 +51,13 @@ async fn main() -> Result<(), ProvisionError> {
         info!("Both feeds have same version, skipping update");
         return Ok(());
     }
+
+    info!("Running database migrations...");
+
+    connection.run_pending_migrations(MIGRATIONS)
+        .map_err(|e| {
+            ProvisionError::DbMigrationError(e.to_string())
+        })?;
 
     info!("Preparing db transaction...");
 

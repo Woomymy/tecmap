@@ -7,6 +7,8 @@ pub enum ProvisionError {
     DbConnError(#[from] diesel::ConnectionError),
     #[error("Database query error")]
     DbExecutionError(#[from] diesel::result::Error),
+    #[error("Dataase migration error: {0}")]
+    DbMigrationError(String),
     #[error("CSV parse error")]
     CsvError(#[from] csv::Error),
     #[error("I/O Error")]

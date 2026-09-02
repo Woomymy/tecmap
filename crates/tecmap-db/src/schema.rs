@@ -47,6 +47,15 @@ diesel::table! {
     use diesel::sql_types::*;
     use postgis_diesel::sql_types::*;
 
+    feed_info (feed_start_date) {
+        feed_start_date -> Varchar,
+    }
+}
+
+diesel::table! {
+    use diesel::sql_types::*;
+    use postgis_diesel::sql_types::*;
+
     routes (id) {
         id -> Varchar,
         agency_id -> Varchar,
@@ -162,6 +171,7 @@ diesel::allow_tables_to_appear_in_same_query!(
     agencies,
     calendar_exceptions,
     calendar_services,
+    feed_info,
     routes,
     shapes,
     shapes_lines,

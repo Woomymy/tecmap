@@ -3,6 +3,7 @@ use std::fs::File;
 use csv::Reader;
 use diesel::{PgConnection, RunQueryDsl, insert_into, sql_query};
 use postgis_diesel::types::Point;
+use sloggrs::info;
 use tecmap_db::{
     models,
     schema::{
@@ -11,7 +12,7 @@ use tecmap_db::{
     },
 };
 
-use crate::utils::{error::Error, gtfs_model as gtfs};
+use crate::utils::{error::ProvisionError, gtfs_model as gtfs};
 
 // Estimated size of a chunk (insertion limit), 65535 values divided by 11 columns
 const STOPS_CHUNK: usize = 65535 / 11;
@@ -23,7 +24,9 @@ const CALENDAR_DATES_CHUNK: usize = 65535 / 5;
 const TRIPS_CHUNK: usize = 65535 / 9;
 const STOP_TIMES_CHUNK: usize = 65535 / 8;
 
-pub fn import_stops(reader: &mut Reader<File>, connection: &mut PgConnection) -> Result<(), Error> {
+pub fn import_stops(reader: &mut Reader<File>, connection: &mut PgConnection) -> Result<(), ProvisionError> {
+    info!("Importing stops");
+
     let mut new_stops: Vec<models::Stop> = Vec::with_capacity(STOPS_CHUNK);
     // Wait for the full transaction to finish before checking foreign keys (for parent stations)
     sql_query("SET CONSTRAINTS stops_parent_station_fkey DEFERRED").execute(connection)?;
@@ -73,7 +76,8 @@ pub fn import_stops(reader: &mut Reader<File>, connection: &mut PgConnection) ->
 pub fn import_agencies(
     reader: &mut Reader<File>,
     connection: &mut PgConnection,
-) -> Result<(), Error> {
+) -> Result<(), ProvisionError> {
+    info!("Importing agencies");
     let mut collected: Vec<models::Agency> = Vec::with_capacity(AGENCY_CHUNK);
 
     for record in reader.deserialize::<gtfs::AgencyCsv>() {
@@ -106,7 +110,8 @@ pub fn import_agencies(
 pub fn import_routes(
     reader: &mut Reader<File>,
     connection: &mut PgConnection,
-) -> Result<(), Error> {
+) -> Result<(), ProvisionError> {
+    info!("Importing routes");
     let mut collected: Vec<models::Route> = Vec::with_capacity(ROUTES_CHUNK);
 
     for record in reader.deserialize::<gtfs::RouteCsv>() {
@@ -137,7 +142,8 @@ pub fn import_routes(
 pub fn import_shapes(
     reader: &mut Reader<File>,
     connection: &mut PgConnection,
-) -> Result<(), Error> {
+) -> Result<(), ProvisionError> {
+    info!("Importing shapes");
     let mut collected: Vec<models::Shape> = Vec::with_capacity(SHAPES_CHUNK);
 
     for record in reader.deserialize::<gtfs::ShapeCsv>() {
@@ -163,6 +169,7 @@ pub fn import_shapes(
 
     insert_into(shapes).values(collected).execute(connection)?;
 
+    info!("Updating shapes lines");
     // Update shapes lines
     sql_query(
         r#"
@@ -180,7 +187,8 @@ pub fn import_shapes(
 pub fn import_calendar(
     reader: &mut Reader<File>,
     connection: &mut PgConnection,
-) -> Result<(), Error> {
+) -> Result<(), ProvisionError> {
+    info!("Importing calendar");
     let mut collected: Vec<models::CalendarService> = Vec::with_capacity(CALENDAR_CHUNK);
 
     for record in reader.deserialize::<gtfs::CalendarServiceCsv>() {
@@ -213,7 +221,8 @@ pub fn import_calendar(
 pub fn import_calendar_dates(
     reader: &mut Reader<File>,
     connection: &mut PgConnection,
-) -> Result<(), Error> {
+) -> Result<(), ProvisionError> {
+    info!("Importing calendar_dates");
     let mut collected: Vec<models::CalendarException> = Vec::with_capacity(CALENDAR_DATES_CHUNK);
 
     for record in reader.deserialize::<gtfs::CalendarExceptionCsv>() {
@@ -239,7 +248,8 @@ pub fn import_calendar_dates(
 pub fn import_trips(
     reader: &mut Reader<File>,
     connection: &mut PgConnection,
-) -> Result<(), Error> {
+) -> Result<(), ProvisionError> {
+    info!("Importing trips");
     let mut collected: Vec<models::Trip> = Vec::with_capacity(TRIPS_CHUNK);
 
     for record in reader.deserialize::<gtfs::TripCsv>() {
@@ -270,7 +280,8 @@ pub fn import_trips(
 pub fn import_stops_times(
     reader: &mut Reader<File>,
     connection: &mut PgConnection,
-) -> Result<(), Error> {
+) -> Result<(), ProvisionError> {
+    info!("Importing stop_times");
     let mut collected: Vec<models::StopTime> = Vec::with_capacity(STOP_TIMES_CHUNK);
 
     for record in reader.deserialize::<gtfs::StopTimeCsv>() {
@@ -294,5 +305,13 @@ pub fn import_stops_times(
 
     insert_into(stop_times).values(collected).execute(connection)?;
 
+    Ok(())
+}
+
+pub fn update_views(
+    connection: &mut PgConnection
+) -> Result<(), ProvisionError> {
+    info!("Updating materialized views");
+    diesel::sql_query("REFRESH MATERIALIZED VIEW stop_lines;").execute(connection)?;
     Ok(())
 }

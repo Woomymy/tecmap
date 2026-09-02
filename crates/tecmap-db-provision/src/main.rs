@@ -1,40 +1,92 @@
-use diesel::{Connection, PgConnection};
-use std::env;
+use diesel::dsl::insert_into;
+use diesel::{prelude::*, update};
+use diesel::{Connection, OptionalExtension, PgConnection, RunQueryDsl, SelectableHelper};
+use sloggrs::info;
+use tecmap_db::models::FeedInfo;
+use tecmap_db::schema::feed_info::dsl::feed_info;
+use tecmap_db::schema::feed_info as feed_info_table;
+use tokio::fs;
+use std::{env, path};
 
 mod utils;
 mod import;
 
-use utils::error::Error;
+use crate::import::{import_agencies, import_calendar, import_calendar_dates, import_routes, import_shapes, import_stops, import_stops_times, import_trips, update_views};
+use crate::utils::csv::make_csv_reader;
+use crate::utils::error::ProvisionError;
 
-use crate::import::{import_agencies, import_calendar, import_calendar_dates, import_routes, import_shapes, import_stops, import_stops_times, import_trips};
-
-fn main() -> Result<(), Error> {
+#[tokio::main]
+async fn main() -> Result<(), ProvisionError> {
     dotenvy::dotenv()?;
+    sloggrs::init!();
+
     let db_url = env::var("DATABASE_URL").unwrap_or(String::from(""));
     let mut connection = PgConnection::establish(&db_url)?;
     let mut args = env::args();
 
-    let Some(csv_type) = args.nth(1) else { return Err(Error::InvalidUsage) };
-    let Some(csv_path) = args.next() else { return Err(Error::InvalidUsage) };
-    
-    let mut reader = csv::ReaderBuilder::new()
-        .flexible(true)
-        .trim(csv::Trim::All)
-        .from_path(csv_path)?;
+    let file: fs::File;
 
-    connection.transaction::<(), Error, _>(move |connection| {
-        match csv_type.as_str() {
-            "stops" => import_stops(&mut reader, connection),
-            "agency" => import_agencies(&mut reader, connection),
-            "routes" => import_routes(&mut reader, connection),
-            "shapes" => import_shapes(&mut reader, connection),
-            "calendar" => import_calendar(&mut reader, connection),
-            "calendar_dates" => import_calendar_dates(&mut reader, connection),
-            "trips" => import_trips(&mut reader, connection),
-            "stop_times" => import_stops_times(&mut reader, connection),
-            _ => Err(Error::InvalidUsage)
+    // Use the provided zip file
+    if let Some(zip_path) = args.nth(1) {
+        println!("[INFO] Using provided ZIP file...");
+
+        file = fs::File::open(path::Path::new(&zip_path)).await?;
+    } else {
+        // Download from TEC opendata
+        file = utils::download::download_gtfs_zip_from_tec().await?;
+    }
+
+    let (extract_dir_path, feed_version) = utils::process::unzip_file(file).await?;
+    let feed_version_clone = feed_version.clone();
+
+    let feed_version_in_db = feed_info_table::table.select(
+        FeedInfo::as_select()
+    ).get_result(&mut connection).optional()?.unwrap_or(FeedInfo { feed_start_date: String::from("0") });
+
+    info!("Found feed version {} in database", feed_version_in_db.feed_start_date);
+
+    if feed_version == feed_version_in_db.feed_start_date {
+        info!("Both feeds have same version, skipping update");
+        return Ok(());
+    }
+
+    info!("Preparing db transaction...");
+
+    connection.transaction::<(), ProvisionError, _>(move |connection| {
+        info!("Truncating tables ...");
+        diesel::sql_query(
+            "TRUNCATE TABLE stop_times, trips, calendar_exceptions, calendar_services, shapes, shapes_lines, routes, agencies, stops RESTART IDENTITY CASCADE;"
+        ).execute(connection)?;
+
+        import_stops(&mut make_csv_reader(extract_dir_path.join("stops.txt"))?, connection)?;
+        import_agencies(&mut make_csv_reader(extract_dir_path.join("agency.txt"))?, connection)?;
+        import_routes(&mut make_csv_reader(extract_dir_path.join("routes.txt"))?, connection)?;
+        import_shapes(&mut make_csv_reader(extract_dir_path.join("shapes.txt"))?, connection)?;
+        import_calendar(&mut make_csv_reader(extract_dir_path.join("calendar.txt"))?, connection)?;
+        import_calendar_dates(&mut make_csv_reader(extract_dir_path.join("calendar_dates.txt"))?, connection)?;
+        import_trips(&mut make_csv_reader(extract_dir_path.join("trips.txt"))?, connection)?;
+        import_stops_times(&mut make_csv_reader(extract_dir_path.join("stop_times.txt"))?, connection)?;
+
+        update_views(connection)?;
+
+        // Update feed version
+        info!("Updating feed version");
+        if feed_version_in_db.feed_start_date == "0" {
+            // No feed version found
+            insert_into(feed_info)
+                .values(feed_info_table::feed_start_date.eq(&feed_version))
+                .execute(connection)?;
+        } else {
+            update(feed_info)
+                .filter(feed_info_table::feed_start_date.eq(feed_version_in_db.feed_start_date))
+                .set(feed_info_table::feed_start_date.eq(&feed_version))
+                .execute(connection)?;
         }
+
+        Ok(())
     })?;
+
+    info!("Finished importing everything, new version: {} !", &feed_version_clone);
 
     Ok(())
 }

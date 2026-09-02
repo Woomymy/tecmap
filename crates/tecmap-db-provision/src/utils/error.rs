@@ -1,8 +1,6 @@
 
 #[derive(thiserror::Error, Debug)]
-pub enum Error {
-    #[error("Invalid Usage. Usage: db-provision <agency|stops|routes> <.txt path>")]
-    InvalidUsage,
+pub enum ProvisionError {
     #[error("Dot env loading error")]
     DotEnvError(#[from] dotenvy::Error),
     #[error("Database connection error")]
@@ -10,5 +8,13 @@ pub enum Error {
     #[error("Database query error")]
     DbExecutionError(#[from] diesel::result::Error),
     #[error("CSV parse error")]
-    CsvError(#[from] csv::Error)
+    CsvError(#[from] csv::Error),
+    #[error("I/O Error")]
+    IoError(#[from] std::io::Error),
+    #[error("HTTP Error")]
+    HttpError(#[from] reqwest::Error),
+    #[error("Zip Archive Error")]
+    ZipError(#[from] async_zip::error::ZipError),
+    #[error("GTFS Feed Error: {0}")]
+    GtfsFeedError(&'static str)
 }

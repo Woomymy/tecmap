@@ -6,6 +6,7 @@ description = "Tools to provision database with gtfs feed"
 
 [dependencies]
 csv = "1.4.0"
+async_zip = { version = "0.0.19", features = ["full"] }
 diesel.workspace = true
 dotenvy.workspace = true
 serde.workspace = true
@@ -13,3 +14,9 @@ postgis_diesel.workspace = true
 tecmap-db.workspace = true
 thiserror.workspace = true
 chrono.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+sloggrs = "0.1.0"
+futures-util.workspace = true
+tokio-util = { version = "0.7", features = ["compat"] }
+futures-lite = "2.6.1"

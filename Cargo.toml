@@ -25,3 +25,5 @@ tokio = { version = "1.53.1", features = ["full"]}
 tecmap-common = { path = "crates/tecmap-common" }
 tecmap-rt-ingestor = { path = "crates/tecmap-rt-ingestor" }
 tracing = "0.1.44"
+reqwest = { version = "0.13.4", features = ["stream"] }
+futures-util = "0.3.34"

@@ -3,6 +3,11 @@ use serde::Deserialize;
 use crate::utils::deserialize::{deserialize_ymd, deserialize_gtfs_time, deserialize_bool_from_gtfs};
 
 #[derive(Debug, Deserialize)]
+pub struct FeedInfoCsv {
+    pub feed_start_date: String,
+}
+
+#[derive(Debug, Deserialize)]
 pub struct StopCsv {
     pub stop_id: String,
     pub stop_code: Option<String>,

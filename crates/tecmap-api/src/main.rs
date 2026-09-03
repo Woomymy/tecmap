@@ -10,8 +10,6 @@ use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
-    dotenvy::dotenv().unwrap();
-
     tracing_subscriber::fmt()
         .with_env_filter("info,actix_web=info,tracing_actix_web=info")
     // Uncomment to enable http requests logging

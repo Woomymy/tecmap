@@ -11,7 +11,6 @@ members = [
 [workspace.dependencies]
 diesel = { version = "2.2.0", features = ["postgres", "r2d2", "chrono"] }
 diesel_migrations = "2.2.0"
-dotenvy = "0.15"
 serde = { version = "1.0.229", features = ["derive"]}
 serde_json = "1.0.151"
 postgis_diesel = { version =  "2.2.0", features = ["serde_geojson"] }

@@ -1,8 +1,6 @@
 
 #[derive(thiserror::Error, Debug)]
 pub enum ProvisionError {
-    #[error("Dot env loading error")]
-    DotEnvError(#[from] dotenvy::Error),
     #[error("Database connection error")]
     DbConnError(#[from] diesel::ConnectionError),
     #[error("Database query error")]

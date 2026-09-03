@@ -19,7 +19,6 @@ use crate::utils::error::ProvisionError;
 
 #[tokio::main]
 async fn main() -> Result<(), ProvisionError> {
-    dotenvy::dotenv()?;
     sloggrs::init!();
 
     let db_url = env::var("DATABASE_URL").unwrap_or(String::from(""));

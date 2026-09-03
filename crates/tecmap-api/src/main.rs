@@ -24,7 +24,8 @@ async fn main() -> std::io::Result<()> {
         .build(cm)
         .expect("Database URL invalid");
 
-    let redis_client = redis::Client::open("redis://127.0.0.1:6379").unwrap();
+    let rd_url = std::env::var("REDIS_URL").unwrap();
+    let redis_client = redis::Client::open(rd_url).unwrap();
     let redis_cm = redis::aio::ConnectionManager::new(redis_client)
         .await
         .unwrap();

@@ -27,6 +27,13 @@ async fn main() -> Result<(), ProvisionError> {
 
     let file: fs::File;
 
+    info!("Running database migrations...");
+
+    connection.run_pending_migrations(MIGRATIONS)
+        .map_err(|e| {
+            ProvisionError::DbMigrationError(e.to_string())
+        })?;
+
     // Use the provided zip file
     if let Some(zip_path) = args.nth(1) {
         println!("[INFO] Using provided ZIP file...");
@@ -51,12 +58,7 @@ async fn main() -> Result<(), ProvisionError> {
         return Ok(());
     }
 
-    info!("Running database migrations...");
 
-    connection.run_pending_migrations(MIGRATIONS)
-        .map_err(|e| {
-            ProvisionError::DbMigrationError(e.to_string())
-        })?;
 
     info!("Preparing db transaction...");
 

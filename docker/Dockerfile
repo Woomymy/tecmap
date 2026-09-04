@@ -14,5 +14,8 @@ RUN apt update && apt install libpq-dev ca-certificates -y && apt clean
 WORKDIR /usr/bin
 COPY --from=builder /usr/src/tecmap/target/release/tecmap-api ./tecmap-api
 COPY --from=builder /usr/src/tecmap/target/release/tecmap-db-provision ./tecmap-db-provision
+COPY ./static /usr/src/tecmap-static
+
+ENV STATIC_PATH=/usr/src/tecmap-static
 
 CMD ["/usr/bin/tecmap-api"]

@@ -22,15 +22,19 @@
         <button id="btn-stops">Arrêts</button>
         <button id="btn-vehicles">Véhicules</button>
     </div>
+    <p>Cette version est une BETA et n'est pas liée à LETEC</p>
     <div id="map"></div>
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@^6.3.0/dist/maplibre-gl.css" />
     <link rel="stylesheet" href="index.css">
     <script type="module" defer>
         import * as maplibregl from 'https://unpkg.com/maplibre-gl@^6.3.0/dist/maplibre-gl.mjs';
+        // 1. Pour les requêtes HTTP (fetch/axios), utilisez simplement un chemin relatif
+        const API_BASE = "/api";
 
-        const API_BASE = "http://shallot.lan:8080"
-        const WS_BASE = "ws://shallot.lan:8080"
-
+        // 2. Pour le WebSocket, construisez l'URL selon l'hôte et le protocole (http/https) actuels
+        const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+        const WS_BASE = `${protocol}//${window.location.host}/api`;
+        
         // Bounding box approximative de la Belgique: [west, south, east, north]
         const belgiumBounds = [2.51, 49.52, 6.15, 51.47];
 

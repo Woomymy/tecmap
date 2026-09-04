@@ -1,4 +1,5 @@
 use actix_cors::Cors;
+use actix_files::Files;
 use actix_web::{App, HttpServer, web};
 use diesel::{PgConnection, r2d2};
 use tecmap_api::routes::{self, ws};
@@ -31,6 +32,8 @@ async fn main() -> std::io::Result<()> {
         .unwrap();
     let vehicles_cm = redis_cm.clone();
 
+    let static_path = std::env::var("STATIC_PATH").unwrap_or(String::from("static"));
+
     info!("Starting workers and server");
     
     tokio::spawn(start_gtfs_rt_ingestor_worker(
@@ -56,11 +59,17 @@ async fn main() -> std::io::Result<()> {
             .app_data(web::Data::new(pool.clone()))
             .app_data(web::Data::new(redis_cm.clone()))
             .app_data(web::Data::new(tx.clone()))
-            .configure(routes::base::config)
-            .configure(routes::stops::config)
-            .configure(routes::vehicles::config)
-            .configure(routes::trips::config)
-            .service(ws::websocket)
+            .service(
+                web::scope("/api")
+                    .configure(routes::base::config)
+                    .configure(routes::stops::config)
+                    .configure(routes::vehicles::config)
+                    .configure(routes::trips::config)
+                    .service(ws::websocket),
+            )
+            .service(
+                Files::new("/", &static_path).index_file("index.html")
+            )
     })
     .bind(("0.0.0.0", 8080))?
     .run()

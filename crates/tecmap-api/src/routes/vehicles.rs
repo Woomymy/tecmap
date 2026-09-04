@@ -6,7 +6,7 @@ pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(web::scope("/vehicles").service(at));
 }
 
-#[get("/at")]
+#[get("")]
 pub async fn at(
     params: web::Query<Viewbox>,
     redis: web::Data<redis::aio::ConnectionManager>,

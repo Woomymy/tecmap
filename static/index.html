@@ -115,7 +115,7 @@
                 setLayersVisibility("vehicles", false);
                 setLayersVisibility("stops", true);
                 fetch(
-                    `${API_BASE}/stops/geojson?min_lon=${b.getWest()}&min_lat=${b.getNorth()}&max_lon=${b.getEast()}&max_lat=${b.getSouth()}`,
+                    `${API_BASE}/stops?min_lon=${b.getWest()}&min_lat=${b.getNorth()}&max_lon=${b.getEast()}&max_lat=${b.getSouth()}`,
                 ).then(async (result) => {
                     let stops = await result.json();
                     console.log(stops)
@@ -181,7 +181,7 @@
                                 .addTo(map);
 
                             if (f.properties?.id) {
-                                const details_text = await fetch(`${API_BASE}/stops/details/${f.properties?.id}`);
+                                const details_text = await fetch(`${API_BASE}/stops/details?stop_id=${f.properties?.id}`);
                                 const details = await details_text.json();
                                 popup.setHTML(`
                                 <div class="stop-header">
@@ -195,7 +195,7 @@
                                 </div>
                             `);
 
-                                const next_busses_text = await fetch(`${API_BASE}/stops/next_busses/${f.properties?.id}`);
+                                const next_busses_text = await fetch(`${API_BASE}/stops/next_busses?stop_id${f.properties?.id}`);
                                 const next_busses = await next_busses_text.json();
 
                                 const next_busses_popup = new maplibregl.Popup({ anchor: 'bottom', className: 'next_busses_popup' })
@@ -239,7 +239,7 @@
                 setLayersVisibility("vehicles", true);
                 setLayersVisibility("stops", false);
                 fetch(
-                    `${API_BASE}/vehicles/at?min_lon=${b.getWest()}&min_lat=${b.getNorth()}&max_lon=${b.getEast()}&max_lat=${b.getSouth()}`,
+                    `${API_BASE}/vehicles?min_lon=${b.getWest()}&min_lat=${b.getNorth()}&max_lon=${b.getEast()}&max_lat=${b.getSouth()}`,
                 ).then(async (result) => {
                     let vehicles = await result.json();
                     console.log(vehicles)

@@ -4,6 +4,7 @@ use actix_web::{HttpResponse, Responder, get, web};
 use chrono::{Local, Timelike};
 use diesel::{prelude::*, sql_types::Double};
 use redis::{AsyncCommands, aio::ConnectionManager};
+use serde::Deserialize;
 use serde_json::json;
 use tecmap_db::{
     functions::get_next_busses_at_stop::{
@@ -22,6 +23,12 @@ use crate::{
     model::{stop::StopsDetailsResponse, viewbox::Viewbox},
 };
 
+#[derive(Deserialize)]
+pub struct StopQuery {
+    pub stop_id: String,
+}
+
+
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(
         web::scope("/stops")
@@ -32,18 +39,16 @@ pub fn config(cfg: &mut web::ServiceConfig) {
     );
 }
 
-#[get("/next_busses/{stop_id}")]
+#[get("/next_busses")]
 async fn get_next_busses(
-    path: web::Path<String>,
+    params: web::Query<StopQuery>,
     pool: web::Data<DbPool>,
     rd_conn: web::Data<ConnectionManager>,
 ) -> actix_web::Result<impl Responder> {
-    let stop_id = path.into_inner();
-
     let mut static_next = web::block(move || -> Result<Vec<NextBussesAtStopData>, ApiError> {
         let mut conn = pool.get().map_err(ApiError::DbPool)?;
 
-        get_next_busses_at_stop(&mut conn, &stop_id, Local::now().naive_local(), 10)
+        get_next_busses_at_stop(&mut conn, &params.stop_id, Local::now().naive_local(), 10)
             .map_err(ApiError::DbTransaction)
     })
     .await??;
@@ -88,18 +93,17 @@ async fn get_next_busses(
     Ok(HttpResponse::Ok().json(json!(static_next)))
 }
 
-#[get("/details/{stop_id}")]
+#[get("/details")]
 async fn get_stop_details(
-    path: web::Path<String>,
+    params: web::Query<StopQuery>,
     pool: web::Data<DbPool>,
 ) -> actix_web::Result<impl Responder> {
-    let stop_id = path.into_inner();
     let details = web::block(move || -> Result<StopsDetailsResponse, ApiError> {
         let mut connection = pool.get().map_err(ApiError::DbPool)?;
 
         let stop = stops::table
             .select(Stop::as_select())
-            .filter(stops::id.eq(&stop_id))
+            .filter(stops::id.eq(&params.stop_id))
             .get_result::<Stop>(&mut connection)
             .map_err(|e| {
                 if e == diesel::NotFound {
@@ -111,7 +115,7 @@ async fn get_stop_details(
 
         let lines = stop_lines::table
             .select(StopLine::as_select())
-            .filter(stop_lines::stop_id.eq(&stop_id))
+            .filter(stop_lines::stop_id.eq(&params.stop_id))
             .load::<StopLine>(&mut connection)
             .map_err(|e| {
                 if e == diesel::NotFound {
@@ -144,7 +148,7 @@ async fn get_stops_count(pool: web::Data<DbPool>) -> actix_web::Result<impl Resp
     })))
 }
 
-#[get("/geojson")]
+#[get("")]
 async fn get_stops_geojson(
     pool: web::Data<DbPool>,
     params: web::Query<Viewbox>,

@@ -6,7 +6,7 @@ use crate::{errors::ApiError, model::viewbox::Viewbox};
 
 pub async fn fetch_vehicles_in_viewbox(
     connection: &mut ConnectionManager,
-    viewbox: &Viewbox
+    viewbox: &Viewbox,
 ) -> Result<serde_json::Value, ApiError> {
     let Viewbox {
         min_lat,
@@ -81,7 +81,8 @@ pub async fn fetch_vehicles_in_viewbox(
                     "trip_id": v.trip_id,
                 }
             })
-        }).collect();
+        })
+        .collect();
 
     Ok(json!({
         "type": "FeatureCollection",

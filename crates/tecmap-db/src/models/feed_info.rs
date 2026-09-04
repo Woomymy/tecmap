@@ -1,6 +1,10 @@
-use diesel::{Insertable, Selectable, deserialize::{Queryable, QueryableByName}, pg::Pg};
+use diesel::{
+    Insertable, Selectable,
+    deserialize::{Queryable, QueryableByName},
+    pg::Pg,
+};
 
-use crate::schema::{feed_info};
+use crate::schema::feed_info;
 
 #[derive(Insertable, Queryable, QueryableByName, Selectable)]
 #[diesel(
@@ -8,5 +12,5 @@ use crate::schema::{feed_info};
     check_for_backend(Pg),
 )]
 pub struct FeedInfo {
-    pub feed_start_date: String
+    pub feed_start_date: String,
 }

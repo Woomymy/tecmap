@@ -1,4 +1,7 @@
-use actix_web::{HttpResponse, ResponseError, http::{StatusCode, header::ContentType}};
+use actix_web::{
+    HttpResponse, ResponseError,
+    http::{StatusCode, header::ContentType},
+};
 use serde_json::json;
 
 #[derive(thiserror::Error, Debug)]
@@ -12,18 +15,17 @@ pub enum ApiError {
     #[error("Redis error: {0}")]
     RedisError(#[from] redis::RedisError),
     #[error("Serde error: {0}")]
-    SerdeError(#[from] serde_json::Error)
+    SerdeError(#[from] serde_json::Error),
 }
 
 impl ResponseError for ApiError {
     fn error_response(&self) -> actix_web::HttpResponse<actix_web::body::BoxBody> {
         let message = match *self {
-            ApiError::DbPool(_) | ApiError::DbTransaction(_) | ApiError::RedisError(_) | ApiError::SerdeError(_) => {
-                "Une erreur interne est survenue".to_string()
-            },
-            ApiError::NotFound(_) => {
-                self.to_string()
-            }
+            ApiError::DbPool(_)
+            | ApiError::DbTransaction(_)
+            | ApiError::RedisError(_)
+            | ApiError::SerdeError(_) => "Une erreur interne est survenue".to_string(),
+            ApiError::NotFound(_) => self.to_string(),
         };
 
         eprintln!("{}", *self);
@@ -42,7 +44,7 @@ impl ResponseError for ApiError {
             ApiError::DbPool(_) => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::RedisError(_) => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::SerdeError(_) => StatusCode::INTERNAL_SERVER_ERROR,
-            ApiError::NotFound(_) => StatusCode::NOT_FOUND
+            ApiError::NotFound(_) => StatusCode::NOT_FOUND,
         }
     }
 }

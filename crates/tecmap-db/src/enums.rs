@@ -22,5 +22,5 @@ pub enum RouteType {
     CableCar,
     Funicular,
     TrolleyBus = 11,
-    Monorail
+    Monorail,
 }

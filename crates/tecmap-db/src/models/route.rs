@@ -1,7 +1,12 @@
-use diesel::{Insertable, Selectable, associations::{Associations, Identifiable}, deserialize::{Queryable, QueryableByName}, pg::Pg};
+use diesel::{
+    Insertable, Selectable,
+    associations::{Associations, Identifiable},
+    deserialize::{Queryable, QueryableByName},
+    pg::Pg,
+};
 
-use crate::schema::routes;
 use crate::models::Agency;
+use crate::schema::routes;
 
 #[derive(Insertable, Identifiable, Queryable, QueryableByName, Selectable, Associations)]
 #[diesel(
@@ -18,5 +23,5 @@ pub struct Route {
     #[diesel(column_name = "type_")]
     pub route_type: i16,
     pub url: Option<String>,
-    pub color: Option<String>
+    pub color: Option<String>,
 }

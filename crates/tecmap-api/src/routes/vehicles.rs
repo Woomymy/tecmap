@@ -1,6 +1,6 @@
 use actix_web::{HttpResponse, get, web};
 
-use crate::{model::{vehicles::fetch_vehicles_in_viewbox, viewbox::Viewbox}};
+use crate::model::{vehicles::fetch_vehicles_in_viewbox, viewbox::Viewbox};
 
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(web::scope("/vehicles").service(at));

@@ -1,5 +1,10 @@
-use chrono::{NaiveDateTime};
-use diesel::{PgConnection, RunQueryDsl, deserialize::QueryableByName, pg::Pg, sql_types::{Integer, Text, Timestamp}};
+use chrono::NaiveDateTime;
+use diesel::{
+    PgConnection, RunQueryDsl,
+    deserialize::QueryableByName,
+    pg::Pg,
+    sql_types::{Integer, Text, Timestamp},
+};
 use serde::Serialize;
 
 #[derive(QueryableByName, Serialize, Clone, Debug)]
@@ -34,14 +39,14 @@ pub struct NextBussesAtStopResponse {
 #[derive(Serialize, Clone, Debug)]
 pub struct NextBussesAtStopData {
     pub real_time: bool,
-    pub data: NextBussesAtStopResponse
+    pub data: NextBussesAtStopResponse,
 }
 
 pub fn get_next_busses_at_stop(
     connection: &mut PgConnection,
     target_stop_id: &str,
     target_ts: NaiveDateTime,
-    response_limit: i32
+    response_limit: i32,
 ) -> Result<Vec<NextBussesAtStopData>, diesel::result::Error> {
     match diesel::sql_query("SELECT *, 0 as arrival_delay, 0 as departure_delay, 'SCHEDULED' as schedule_relation FROM get_next_busses_at($1, $2) LIMIT $3;")
         .bind::<Text, _>(target_stop_id)

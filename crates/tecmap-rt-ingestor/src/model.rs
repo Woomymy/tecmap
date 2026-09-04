@@ -21,12 +21,12 @@ pub struct StopTimeUpdateDto {
     pub stop_sequence: i32,
     pub arrival_delay: i32,
     pub departure_delay: i32,
-    pub schedule_relationship: String
+    pub schedule_relationship: String,
 }
 
 #[derive(Serialize, Deserialize)]
 pub struct TripUpdateDto {
     pub trip_id: String,
     pub route_id: String,
-    pub stop_times_updates: Vec<StopTimeUpdateDto>
+    pub stop_times_updates: Vec<StopTimeUpdateDto>,
 }

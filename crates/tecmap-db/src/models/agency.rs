@@ -1,4 +1,9 @@
-use diesel::{Insertable, Selectable, associations::Identifiable, deserialize::{Queryable, QueryableByName}, pg::Pg};
+use diesel::{
+    Insertable, Selectable,
+    associations::Identifiable,
+    deserialize::{Queryable, QueryableByName},
+    pg::Pg,
+};
 
 use crate::schema::agencies;
 
@@ -13,5 +18,5 @@ pub struct Agency {
     pub url: String,
     pub timezone: String,
     pub lang: String,
-    pub phone: String
+    pub phone: String,
 }

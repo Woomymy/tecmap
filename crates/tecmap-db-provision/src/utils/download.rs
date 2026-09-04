@@ -1,7 +1,10 @@
+use futures_util::StreamExt;
 use sloggrs::info;
 use std::path;
-use tokio::{fs, io::{AsyncSeekExt, AsyncWriteExt}};
-use futures_util::StreamExt;
+use tokio::{
+    fs,
+    io::{AsyncSeekExt, AsyncWriteExt},
+};
 
 use crate::utils::error::ProvisionError;
 
@@ -26,9 +29,9 @@ pub async fn download_gtfs_zip_from_tec() -> Result<fs::File, ProvisionError> {
         .open(output_path)
         .await?;
 
-        let response = reqwest::get(GTFS_ZIP_URL).await?;
+    let response = reqwest::get(GTFS_ZIP_URL).await?;
     let file_size = response.content_length().unwrap_or(0) as usize;
-    
+
     let mut stream = response.bytes_stream();
     let mut downloaded: usize = 0;
 
@@ -37,7 +40,10 @@ pub async fn download_gtfs_zip_from_tec() -> Result<fs::File, ProvisionError> {
         destination.write_all(&chunk).await?;
 
         downloaded += chunk.len();
-        print!("\rProgress: {:.2}%", (downloaded as f64 / file_size as f64) * 100.0);
+        print!(
+            "\rProgress: {:.2}%",
+            (downloaded as f64 / file_size as f64) * 100.0
+        );
     }
     destination.seek(std::io::SeekFrom::Start(0)).await?;
     println!("\r");

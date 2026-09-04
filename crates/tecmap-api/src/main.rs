@@ -7,14 +7,13 @@ use tecmap_rt_ingestor::{enums::IngestorMessage, start_gtfs_rt_ingestor_worker};
 use tokio::sync::broadcast;
 use tracing::info;
 use tracing_actix_web::TracingLogger;
-use tracing_subscriber::{EnvFilter, fmt::format::FmtSpan};
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter("info,actix_web=info,tracing_actix_web=info")
-    // Uncomment to enable http requests logging
-    //    .with_span_events(FmtSpan::CLOSE)
+        // Uncomment to enable http requests logging
+        //    .with_span_events(FmtSpan::CLOSE)
         .init();
 
     let (tx, _) = broadcast::channel::<IngestorMessage>(16);
@@ -35,7 +34,7 @@ async fn main() -> std::io::Result<()> {
     let static_path = std::env::var("STATIC_PATH").unwrap_or(String::from("static"));
 
     info!("Starting workers and server");
-    
+
     tokio::spawn(start_gtfs_rt_ingestor_worker(
         vehicles_cm,
         pool.clone(),
@@ -67,9 +66,7 @@ async fn main() -> std::io::Result<()> {
                     .configure(routes::trips::config)
                     .service(ws::websocket),
             )
-            .service(
-                Files::new("/", &static_path).index_file("index.html")
-            )
+            .service(Files::new("/", &static_path).index_file("index.html"))
     })
     .bind(("0.0.0.0", 8080))?
     .run()

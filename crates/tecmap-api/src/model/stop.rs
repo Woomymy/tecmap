@@ -5,5 +5,5 @@ use tecmap_db::models::{Stop, StopLine};
 pub struct StopsDetailsResponse {
     #[serde(flatten)]
     pub stop: Stop,
-    pub lines: Vec<StopLine>
+    pub lines: Vec<StopLine>,
 }

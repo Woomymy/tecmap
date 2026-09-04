@@ -1,21 +1,16 @@
-use std::collections::HashMap;
-
 use actix_web::{HttpResponse, Responder, get, web};
-use chrono::{Local, Timelike};
+use chrono::Local;
 use diesel::{prelude::*, sql_types::Double};
-use redis::{AsyncCommands, aio::ConnectionManager};
+use redis::aio::ConnectionManager;
 use serde::Deserialize;
 use serde_json::json;
 use tecmap_db::{
-    functions::get_next_busses_at_stop::{
-        NextBussesAtStopData, NextBussesAtStopResponse, get_next_busses_at_stop,
-    },
+    functions::get_next_busses_at_stop::{NextBussesAtStopData, get_next_busses_at_stop},
     models::{Stop, StopLine, StopSummary},
     schema::stops,
     view_schema::stop_lines,
 };
-use tecmap_rt_ingestor::model::{StopTimeUpdateDto, TripUpdateDto};
-use tracing::span::Id;
+use tecmap_rt_ingestor::model::StopTimeUpdateDto;
 
 use crate::{
     DbPool,
@@ -27,7 +22,6 @@ use crate::{
 pub struct StopQuery {
     pub stop_id: String,
 }
-
 
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(
@@ -65,7 +59,7 @@ async fn get_next_busses(
         pipe.zrevrangebyscore(
             format!("rt:stop_times_updates:{}", vehicle.data.trip_id),
             vehicle.data.stop_sequence,
-            "-inf"
+            "-inf",
         );
     }
 
@@ -76,8 +70,8 @@ async fn get_next_busses(
 
     // Apply real time delays
     for (vehicle, rt_update) in static_next.iter_mut().zip(result) {
-        if let Some(dto_json) = rt_update.first() {
-            if let Ok(stu) = serde_json::from_str::<StopTimeUpdateDto>(dto_json) {
+        if let Some(dto_json) = rt_update.first()
+            && let Ok(stu) = serde_json::from_str::<StopTimeUpdateDto>(dto_json) {
                 vehicle.real_time = true;
                 vehicle.data.arrival_delay = stu.arrival_delay;
                 vehicle.data.departure_delay = stu.departure_delay;
@@ -85,7 +79,6 @@ async fn get_next_busses(
                 vehicle.data.departure_time += stu.departure_delay;
                 vehicle.data.schedule_relation = stu.schedule_relationship;
             }
-        }
     }
 
     // Finally sort by arrival time

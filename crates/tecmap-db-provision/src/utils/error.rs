@@ -1,20 +1,19 @@
-
 #[derive(thiserror::Error, Debug)]
 pub enum ProvisionError {
-    #[error("Database connection error")]
-    DbConnError(#[from] diesel::ConnectionError),
-    #[error("Database query error")]
-    DbExecutionError(#[from] diesel::result::Error),
+    #[error("Database connection error: {0}")]
+    DbConn(#[from] diesel::ConnectionError),
+    #[error("Database query error: {0}")]
+    DbExecution(#[from] diesel::result::Error),
     #[error("Dataase migration error: {0}")]
-    DbMigrationError(String),
-    #[error("CSV parse error")]
-    CsvError(#[from] csv::Error),
-    #[error("I/O Error")]
-    IoError(#[from] std::io::Error),
-    #[error("HTTP Error")]
-    HttpError(#[from] reqwest::Error),
-    #[error("Zip Archive Error")]
-    ZipError(#[from] async_zip::error::ZipError),
+    DbMigration(String),
+    #[error("CSV parse error: {0}")]
+    Csv(#[from] csv::Error),
+    #[error("I/O Error: {0}")]
+    Io(#[from] std::io::Error),
+    #[error("HTTP Error: {0}")]
+    Http(#[from] reqwest::Error),
+    #[error("Zip Archive Error: {0}")]
+    Zip(#[from] async_zip::error::ZipError),
     #[error("GTFS Feed Error: {0}")]
-    GtfsFeedError(&'static str)
+    GtfsFeed(&'static str),
 }

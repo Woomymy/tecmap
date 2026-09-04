@@ -8,7 +8,7 @@ use tecmap_db::{
     models,
     schema::{
         agencies::dsl::*, calendar_exceptions::dsl::*, calendar_services::dsl::*, routes::dsl::*,
-        shapes::dsl::*, stops::dsl::*, trips::dsl::*, stop_times::dsl::*
+        shapes::dsl::*, stop_times::dsl::*, stops::dsl::*, trips::dsl::*,
     },
 };
 
@@ -24,7 +24,10 @@ const CALENDAR_DATES_CHUNK: usize = 65535 / 5;
 const TRIPS_CHUNK: usize = 65535 / 9;
 const STOP_TIMES_CHUNK: usize = 65535 / 8;
 
-pub fn import_stops(reader: &mut Reader<File>, connection: &mut PgConnection) -> Result<(), ProvisionError> {
+pub fn import_stops(
+    reader: &mut Reader<File>,
+    connection: &mut PgConnection,
+) -> Result<(), ProvisionError> {
     info!("Importing stops");
 
     let mut new_stops: Vec<models::Stop> = Vec::with_capacity(STOPS_CHUNK);
@@ -204,16 +207,20 @@ pub fn import_calendar(
             saturday: service.saturday,
             sunday: service.sunday,
             start_date: service.start_date,
-            end_date: service.end_date
+            end_date: service.end_date,
         });
 
         if collected.len() >= collected.capacity() {
-            insert_into(calendar_services).values(&collected).execute(connection)?;
+            insert_into(calendar_services)
+                .values(&collected)
+                .execute(connection)?;
             collected.clear();
         }
     }
 
-    insert_into(calendar_services).values(collected).execute(connection)?;
+    insert_into(calendar_services)
+        .values(collected)
+        .execute(connection)?;
 
     Ok(())
 }
@@ -231,16 +238,20 @@ pub fn import_calendar_dates(
         collected.push(models::CalendarException {
             service_id: exc.service_id,
             exception_date: exc.date,
-            exception_type: exc.exception_type
+            exception_type: exc.exception_type,
         });
 
         if collected.len() >= collected.capacity() {
-            insert_into(calendar_exceptions).values(&collected).execute(connection)?;
+            insert_into(calendar_exceptions)
+                .values(&collected)
+                .execute(connection)?;
             collected.clear();
         }
     }
 
-    insert_into(calendar_exceptions).values(collected).execute(connection)?;
+    insert_into(calendar_exceptions)
+        .values(collected)
+        .execute(connection)?;
 
     Ok(())
 }
@@ -263,7 +274,7 @@ pub fn import_trips(
             headsign: trip.trip_headsign,
             service_id: trip.service_id,
             route_id: trip.route_id,
-            shape_id: trip.shape_id
+            shape_id: trip.shape_id,
         });
 
         if collected.len() >= collected.capacity() {
@@ -294,23 +305,25 @@ pub fn import_stops_times(
             stop_id: stop.stop_id,
             stop_sequence: stop.stop_sequence,
             pickup_type: stop.pickup_type,
-            drop_off_type: stop.drop_off_type
+            drop_off_type: stop.drop_off_type,
         });
 
         if collected.len() >= collected.capacity() {
-            insert_into(stop_times).values(&collected).execute(connection)?;
+            insert_into(stop_times)
+                .values(&collected)
+                .execute(connection)?;
             collected.clear();
         }
     }
 
-    insert_into(stop_times).values(collected).execute(connection)?;
+    insert_into(stop_times)
+        .values(collected)
+        .execute(connection)?;
 
     Ok(())
 }
 
-pub fn update_views(
-    connection: &mut PgConnection
-) -> Result<(), ProvisionError> {
+pub fn update_views(connection: &mut PgConnection) -> Result<(), ProvisionError> {
     info!("Updating materialized views");
     diesel::sql_query("REFRESH MATERIALIZED VIEW stop_lines;").execute(connection)?;
     Ok(())

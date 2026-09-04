@@ -29,13 +29,11 @@ pub async fn websocket(
                             if let Ok(vehicles) = fetch_vehicles_in_viewbox(
                                 &mut connection,
                                 &client_viewbox
-                            ).await {
-                                if let Ok(json) = serde_json::to_string(&vehicles) {
-                                    if session.text(json).await.is_err() {
+                            ).await
+                                && let Ok(json) = serde_json::to_string(&vehicles)
+                                    && session.text(json).await.is_err() {
                                         break;
                                     }
-                                }
-                            }
                         }
                     }
                 }

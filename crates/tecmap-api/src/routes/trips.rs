@@ -33,7 +33,7 @@ pub struct RealtimeStopDto {
     pub arrival_delay: i32,
     pub departure_delay: i32,
     pub real_time: bool,
-    pub schedule_relationship: String
+    pub schedule_relationship: String,
 }
 
 #[get("/stops")]
@@ -57,13 +57,14 @@ async fn get_stops_by_trip_id(
     })
     .await??;
 
-    let trip_time_updates  = rd_connection
+    let trip_time_updates = rd_connection
         .zrange::<_, Vec<String>>(format!("rt:stop_times_updates:{}", trip_id), 0, -1)
         .await
         .map_err(ApiError::RedisError)?
         .iter()
         .map(|s| {
-            let u: StopTimeUpdateDto = serde_json::from_str(s.as_str()).map_err(ApiError::SerdeError)?;
+            let u: StopTimeUpdateDto =
+                serde_json::from_str(s.as_str()).map_err(ApiError::SerdeError)?;
 
             Ok((u.stop_sequence, u))
         })
@@ -90,14 +91,16 @@ async fn get_stops_by_trip_id(
                 ..stop_time.clone()
             };
 
-            RealtimeStopDto { stop_time: st,
+            RealtimeStopDto {
+                stop_time: st,
                 stop_info: stop.clone(),
                 arrival_delay,
                 departure_delay,
                 real_time: is_realtime,
-                schedule_relationship
+                schedule_relationship,
             }
-        }).collect();
+        })
+        .collect();
 
     Ok(HttpResponse::Ok().json(realtime_data))
 }

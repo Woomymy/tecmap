@@ -4,6 +4,7 @@ use prost::Message;
 use redis::{RedisError, aio::ConnectionManager, geo::Coord};
 use tecmap_common::proto::{FeedMessage, vehicle_position::VehicleStopStatus};
 use tokio::sync::broadcast::Sender;
+use tracing::error;
 
 use crate::enums::IngestorMessage;
 
@@ -22,7 +23,6 @@ pub async fn start_gtfs_rt_ingestor_worker(
     feed_url: String,
     feed_interval: u64,
 ) -> () {
-    let mut fetch_errors: u8 = 0;
     let client = reqwest::Client::new();
     let mut interval = tokio::time::interval(Duration::from_secs(feed_interval));
     let mut db_connection = dbpool.get().unwrap();
@@ -33,21 +33,21 @@ pub async fn start_gtfs_rt_ingestor_worker(
         let feed_bytes = match client.get(&feed_url).send().await {
             Ok(res) => match res.bytes().await {
                 Ok(bytes) => bytes,
-                Err(_) => {
-                    fetch_errors += 1;
+                Err(e) => {
+                    error!("Feed {feed_url} fetch error: {e}");
                     continue;
                 }
             },
-            Err(_) => {
-                fetch_errors += 1;
+            Err(e) => {
+                error!("Feed {feed_url} fetch error: {e}");
                 continue;
             }
         };
 
         let feed_message = match FeedMessage::decode(feed_bytes) {
             Ok(f) => f,
-            Err(_) => {
-                fetch_errors += 1;
+            Err(e) => {
+                error!("Feed {feed_url} decode error: {e}");
                 continue;
             }
         };
@@ -114,13 +114,13 @@ pub async fn start_gtfs_rt_ingestor_worker(
                 let update_data = [
                     ("start_time", trip_update.trip.start_time()),
                     ("start_date", trip_update.trip.start_date()),
-                    ("schedule_relation", trip_update.trip.schedule_relationship().as_str_name())
+                    (
+                        "schedule_relation",
+                        trip_update.trip.schedule_relationship().as_str_name(),
+                    ),
                 ];
 
-                pipe.hset_multiple::<&str, &str, &str>(
-                    &trip_update_key,
-                    &update_data
-                );
+                pipe.hset_multiple::<&str, &str, &str>(&trip_update_key, &update_data);
                 pipe.expire(&trip_update_key, 300);
 
                 let stop_times_key = format!("rt:stop_times_updates:{}", trip_id);
@@ -128,19 +128,19 @@ pub async fn start_gtfs_rt_ingestor_worker(
                 for stu in &trip_update.stop_time_update {
                     let stop_id = match &stu.stop_id {
                         Some(id) => id,
-                        None => continue
+                        None => continue,
                     };
 
                     let stop_sequence = stu.stop_sequence() as i32;
-                    
+
                     let arr_delay = match stu.arrival {
                         Some(a) => a.delay(),
-                        None => 0
+                        None => 0,
                     };
 
                     let dep_delay = match stu.departure {
                         Some(d) => d.delay(),
-                        None => arr_delay
+                        None => arr_delay,
                     };
 
                     let dto = StopTimeUpdateDto {
@@ -148,7 +148,10 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         stop_sequence,
                         arrival_delay: arr_delay,
                         departure_delay: dep_delay,
-                        schedule_relationship: stu.schedule_relationship().as_str_name().to_string()
+                        schedule_relationship: stu
+                            .schedule_relationship()
+                            .as_str_name()
+                            .to_string(),
                     };
 
                     if let Ok(json) = serde_json::to_string(&dto) {
@@ -167,5 +170,6 @@ pub async fn start_gtfs_rt_ingestor_worker(
         if vehicles_updated {
             let _ = msg_tx.send(IngestorMessage::VehiclePositionsUpdated);
         }
+
     }
 }

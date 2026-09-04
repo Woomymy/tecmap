@@ -31,7 +31,7 @@ async fn main() -> Result<(), ProvisionError> {
 
     connection.run_pending_migrations(MIGRATIONS)
         .map_err(|e| {
-            ProvisionError::DbMigrationError(e.to_string())
+            ProvisionError::DbMigration(e.to_string())
         })?;
 
     // Use the provided zip file
@@ -57,8 +57,6 @@ async fn main() -> Result<(), ProvisionError> {
         info!("Both feeds have same version, skipping update");
         return Ok(());
     }
-
-
 
     info!("Preparing db transaction...");
 

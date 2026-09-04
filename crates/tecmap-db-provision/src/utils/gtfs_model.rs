@@ -1,6 +1,8 @@
+use crate::utils::deserialize::{
+    deserialize_bool_from_gtfs, deserialize_gtfs_time, deserialize_ymd,
+};
 use chrono::NaiveDate;
 use serde::Deserialize;
-use crate::utils::deserialize::{deserialize_ymd, deserialize_gtfs_time, deserialize_bool_from_gtfs};
 
 #[derive(Debug, Deserialize)]
 pub struct FeedInfoCsv {
@@ -28,7 +30,7 @@ pub struct AgencyCsv {
     pub agency_url: String,
     pub agency_timezone: String,
     pub agency_lang: String,
-    pub agency_phone: String
+    pub agency_phone: String,
 }
 
 #[derive(Debug, Deserialize)]
@@ -40,7 +42,7 @@ pub struct RouteCsv {
     pub route_desc: Option<String>,
     pub route_type: i16,
     pub route_url: Option<String>,
-    pub route_color: Option<String>
+    pub route_color: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -48,16 +50,15 @@ pub struct ShapeCsv {
     pub shape_id: String,
     pub shape_pt_lat: f64,
     pub shape_pt_lon: f64,
-    pub shape_pt_sequence: i32
+    pub shape_pt_sequence: i32,
 }
-
 
 #[derive(Debug, Deserialize)]
 pub struct CalendarExceptionCsv {
     pub service_id: String,
     #[serde(deserialize_with = "deserialize_ymd")]
     pub date: NaiveDate,
-    pub exception_type: i16
+    pub exception_type: i16,
 }
 
 #[derive(Debug, Deserialize)]
@@ -80,7 +81,7 @@ pub struct CalendarServiceCsv {
     #[serde(deserialize_with = "deserialize_ymd")]
     pub start_date: NaiveDate,
     #[serde(deserialize_with = "deserialize_ymd")]
-    pub end_date: NaiveDate
+    pub end_date: NaiveDate,
 }
 
 #[derive(Debug, Deserialize)]
@@ -107,4 +108,3 @@ pub struct StopTimeCsv {
     pub pickup_type: i16,
     pub drop_off_type: i16,
 }
-

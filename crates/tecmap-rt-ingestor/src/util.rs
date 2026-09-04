@@ -57,20 +57,21 @@ pub async fn get_scheduled_departure_time(
     let rediskey = format!("static:departure_time:{}:{}", trip_id, stop_sequence);
 
     // Key found in cache
-    if let Ok(result) = rd_connection.get::<_, i32>(
-        &rediskey
-    ).await {
+    if let Ok(result) = rd_connection.get::<_, i32>(&rediskey).await {
         return Ok(result);
     }
 
-    let time = stop_times::table.select(stop_times::departure_time)
+    let time = stop_times::table
+        .select(stop_times::departure_time)
         .filter(stop_times::trip_id.eq(trip_id))
         .filter(stop_times::stop_sequence.eq(stop_sequence as i32))
         .first::<i32>(db_connection)?;
 
     // Cache the reponse
-    rd_connection.set_ex::<_, _, ()>(&rediskey, time, 3600).await;
-    
+    let _ = rd_connection
+        .set_ex::<_, _, ()>(&rediskey, time, 3600)
+        .await;
+
     Ok(time)
 }
 
@@ -83,19 +84,20 @@ pub async fn get_scheduled_arrival_time(
     let rediskey = format!("static:arrival_time:{}:{}", trip_id, stop_sequence);
 
     // Key found in cache
-    if let Ok(result) = rd_connection.get::<_, i32>(
-        &rediskey
-    ).await {
+    if let Ok(result) = rd_connection.get::<_, i32>(&rediskey).await {
         return Ok(result);
     }
 
-    let time = stop_times::table.select(stop_times::arrival_time)
+    let time = stop_times::table
+        .select(stop_times::arrival_time)
         .filter(stop_times::trip_id.eq(trip_id))
         .filter(stop_times::stop_sequence.eq(stop_sequence as i32))
         .first::<i32>(db_connection)?;
 
     // Cache the reponse
-    rd_connection.set_ex::<_, _, ()>(&rediskey, time, 3600).await;
-    
+    let _ = rd_connection
+        .set_ex::<_, _, ()>(&rediskey, time, 3600)
+        .await;
+
     Ok(time)
 }

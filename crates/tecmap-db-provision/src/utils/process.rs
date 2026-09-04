@@ -41,13 +41,16 @@ pub async fn unzip_file(zip_file: fs::File) -> Result<(path::PathBuf, String), P
 
     info!("Extracing files...");
 
-    let output_dir = path::PathBuf::from("gtfs-files").canonicalize()?;
+    let output_dir = path::PathBuf::from("gtfs-files");
+
     if output_dir.exists() {
         debug!("Removing old gtfs-files dir");
         fs::remove_dir_all(&output_dir).await?;
     }
 
-    fs::create_dir(&output_dir).await?;
+    info!("Creating output dir {}", output_dir.to_string_lossy());
+
+    fs::create_dir_all(&output_dir).await?;
 
     for (idx, cdr) in archive.cdrs().to_vec().into_iter().enumerate() {
         let file_name = match cdr.insecure_file_name.clone() {

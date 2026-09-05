@@ -2650,6 +2650,7 @@ dependencies = [
 name = "tecmap-rt-ingestor"
 version = "0.1.0"
 dependencies = [
+ "chrono",
  "diesel",
  "prost",
  "redis",

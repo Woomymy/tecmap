@@ -1,7 +1,8 @@
 use std::time::Duration;
 
+use chrono::Local;
 use prost::Message;
-use redis::{RedisError, aio::ConnectionManager, geo::Coord};
+use redis::{AsyncCommands, RedisError, aio::ConnectionManager, geo::Coord};
 use tecmap_common::proto::{FeedMessage, vehicle_position::VehicleStopStatus};
 use tokio::sync::broadcast::Sender;
 use tracing::error;
@@ -15,6 +16,7 @@ pub mod util;
 use model::*;
 use util::*;
 pub type DbPool = diesel::r2d2::Pool<diesel::r2d2::ConnectionManager<diesel::PgConnection>>;
+pub const VEHICLE_TTL: u64 = 60;
 
 pub async fn start_gtfs_rt_ingestor_worker(
     mut connection: ConnectionManager,
@@ -55,6 +57,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
         let mut pipe = redis::pipe();
 
         let mut vehicles_updated = false;
+        let now = Local::now().naive_local().and_utc().timestamp() as u64;
 
         for entity in feed_message.entity {
             if let Some(vehicle) = entity.vehicle {
@@ -86,27 +89,18 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         route_color,
                         route_short_name,
                     };
-                    let vehicle_json = match serde_json::to_string(&vehicle) {
-                        Ok(json) => json,
-                        Err(error) => {
-                            error!(
-                                feed = %feed_url,
-                                trip_id = %vehicle.trip_id,
-                                vehicle_id = %vehicle.vehicle_id,
-                                %error,
-                                "Vehicle serialization failed"
-                            );
-                            continue;
-                        }
-                    };
+
+                    // Store the tripdata for the vehicle
                     pipe.set_ex(
                         format!("rt:trip_vehicles:{}", v_trip.trip_id()),
-                        vehicle_json,
-                        60,
+                        serde_json::to_string(&vehicle).unwrap(),
+                        VEHICLE_TTL,
                     );
-                    // Store an alias
-                    pipe.set_ex(format!("rt:vehicle:{}", v_desc.id()), v_trip.trip_id(), 60);
 
+                    // Store an alias
+                    pipe.set_ex(format!("rt:vehicle:{}", v_desc.id()), v_trip.trip_id(), VEHICLE_TTL);
+
+                    // Store geo and a score for expire
                     pipe.geo_add(
                         "rt:geo",
                         (
@@ -114,6 +108,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
                             v_trip.trip_id(),
                         ),
                     );
+                    pipe.zadd("rt:geo:expire", v_trip.trip_id(), now);
                 }
             }
 
@@ -180,7 +175,18 @@ pub async fn start_gtfs_rt_ingestor_worker(
 
         if vehicles_updated {
             let _ = msg_tx.send(IngestorMessage::VehiclePositionsUpdated);
-        }
+            let expire_range = now - VEHICLE_TTL;
 
+            // Expire old rt:geo keys
+            if let Ok(expired_ids) = connection
+                .zrangebyscore::<_, _, _, Vec<String>>("rt:geo:expire", "-inf", expire_range)
+                .await && !expired_ids.is_empty()
+            {
+                let mut pipe = redis::pipe();
+                pipe.zrem("rt:geo", &expired_ids);
+                pipe.zrem("rt:geo:expire", &expired_ids);
+                let _ = pipe.query_async::<()>(&mut connection).await;
+            }
+        }
     }
 }

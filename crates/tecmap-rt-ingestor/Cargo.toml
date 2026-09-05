@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 redis.workspace = true
+chrono.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tecmap-common.workspace = true

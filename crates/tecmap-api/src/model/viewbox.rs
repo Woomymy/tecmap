@@ -12,10 +12,10 @@ impl Default for Viewbox {
     /// Returns a belgium-sized viewbox
     fn default() -> Self {
         Viewbox {
-            min_lon: 2.2,
-            min_lat: 49.3,
-            max_lon: 6.6,
-            max_lat: 51.7,
+            min_lon: 2.1,
+            min_lat: 49.2,
+            max_lon: 6.7,
+            max_lat: 51.8,
         }
     }
 }

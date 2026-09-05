@@ -98,7 +98,11 @@ pub async fn start_gtfs_rt_ingestor_worker(
                     );
 
                     // Store an alias
-                    pipe.set_ex(format!("rt:vehicle:{}", v_desc.id()), v_trip.trip_id(), VEHICLE_TTL);
+                    pipe.set_ex(
+                        format!("rt:vehicle:{}", v_desc.id()),
+                        v_trip.trip_id(),
+                        VEHICLE_TTL,
+                    );
 
                     // Store geo and a score for expire
                     pipe.geo_add(
@@ -180,7 +184,8 @@ pub async fn start_gtfs_rt_ingestor_worker(
             // Expire old rt:geo keys
             if let Ok(expired_ids) = connection
                 .zrangebyscore::<_, _, _, Vec<String>>("rt:geo:expire", "-inf", expire_range)
-                .await && !expired_ids.is_empty()
+                .await
+                && !expired_ids.is_empty()
             {
                 let mut pipe = redis::pipe();
                 pipe.zrem("rt:geo", &expired_ids);

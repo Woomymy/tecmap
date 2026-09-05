@@ -1,6 +1,9 @@
 use actix_web::{HttpResponse, Responder, get, web};
 
-use crate::{errors::ApiError, model::{vehicles::fetch_vehicles_in_viewbox, viewbox::Viewbox}};
+use crate::{
+    errors::ApiError,
+    model::{vehicles::fetch_vehicles_in_viewbox, viewbox::Viewbox},
+};
 
 pub fn config(cfg: &mut web::ServiceConfig) {
     cfg.service(web::scope("/vehicles").service(at));

@@ -47,7 +47,7 @@ impl ResponseError for ApiError {
             ApiError::RedisError(_) => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::SerdeError(_) => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::NotFound(_) => StatusCode::NOT_FOUND,
-            ApiError::BadRequest(_) => StatusCode::BAD_REQUEST
+            ApiError::BadRequest(_) => StatusCode::BAD_REQUEST,
         }
     }
 }

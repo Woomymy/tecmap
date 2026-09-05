@@ -1,19 +1,22 @@
 use diesel::dsl::insert_into;
-use diesel::{prelude::*, update};
 use diesel::{Connection, OptionalExtension, PgConnection, RunQueryDsl, SelectableHelper};
-use diesel_migrations::{MigrationHarness};
+use diesel::{prelude::*, update};
+use diesel_migrations::MigrationHarness;
 use sloggrs::info;
+use std::{env, path};
 use tecmap_db::MIGRATIONS;
 use tecmap_db::models::FeedInfo;
-use tecmap_db::schema::feed_info::dsl::feed_info;
 use tecmap_db::schema::feed_info as feed_info_table;
+use tecmap_db::schema::feed_info::dsl::feed_info;
 use tokio::fs;
-use std::{env, path};
 
-mod utils;
 mod import;
+mod utils;
 
-use crate::import::{import_agencies, import_calendar, import_calendar_dates, import_routes, import_shapes, import_stops, import_stops_times, import_trips, update_views};
+use crate::import::{
+    import_agencies, import_calendar, import_calendar_dates, import_routes, import_shapes,
+    import_stops, import_stops_times, import_trips, update_views,
+};
 use crate::utils::csv::make_csv_reader;
 use crate::utils::error::ProvisionError;
 
@@ -29,10 +32,9 @@ async fn main() -> Result<(), ProvisionError> {
 
     info!("Running database migrations...");
 
-    connection.run_pending_migrations(MIGRATIONS)
-        .map_err(|e| {
-            ProvisionError::DbMigration(e.to_string())
-        })?;
+    connection
+        .run_pending_migrations(MIGRATIONS)
+        .map_err(|e| ProvisionError::DbMigration(e.to_string()))?;
 
     // Use the provided zip file
     if let Some(zip_path) = args.nth(1) {
@@ -47,11 +49,18 @@ async fn main() -> Result<(), ProvisionError> {
     let (extract_dir_path, feed_version) = utils::process::unzip_file(file).await?;
     let feed_version_clone = feed_version.clone();
 
-    let feed_version_in_db = feed_info_table::table.select(
-        FeedInfo::as_select()
-    ).get_result(&mut connection).optional()?.unwrap_or(FeedInfo { feed_start_date: String::from("0") });
+    let feed_version_in_db = feed_info_table::table
+        .select(FeedInfo::as_select())
+        .get_result(&mut connection)
+        .optional()?
+        .unwrap_or(FeedInfo {
+            feed_start_date: String::from("0"),
+        });
 
-    info!("Found feed version {} in database", feed_version_in_db.feed_start_date);
+    info!(
+        "Found feed version {} in database",
+        feed_version_in_db.feed_start_date
+    );
 
     if feed_version == feed_version_in_db.feed_start_date {
         info!("Both feeds have same version, skipping update");
@@ -94,7 +103,10 @@ async fn main() -> Result<(), ProvisionError> {
         Ok(())
     })?;
 
-    info!("Finished importing everything, new version: {} !", &feed_version_clone);
+    info!(
+        "Finished importing everything, new version: {} !",
+        &feed_version_clone
+    );
 
     Ok(())
 }

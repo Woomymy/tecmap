@@ -71,14 +71,15 @@ async fn get_next_busses(
     // Apply real time delays
     for (vehicle, rt_update) in static_next.iter_mut().zip(result) {
         if let Some(dto_json) = rt_update.first()
-            && let Ok(stu) = serde_json::from_str::<StopTimeUpdateDto>(dto_json) {
-                vehicle.real_time = true;
-                vehicle.data.arrival_delay = stu.arrival_delay;
-                vehicle.data.departure_delay = stu.departure_delay;
-                vehicle.data.arrival_time += stu.arrival_delay;
-                vehicle.data.departure_time += stu.departure_delay;
-                vehicle.data.schedule_relation = stu.schedule_relationship;
-            }
+            && let Ok(stu) = serde_json::from_str::<StopTimeUpdateDto>(dto_json)
+        {
+            vehicle.real_time = true;
+            vehicle.data.arrival_delay = stu.arrival_delay;
+            vehicle.data.departure_delay = stu.departure_delay;
+            vehicle.data.arrival_time += stu.arrival_delay;
+            vehicle.data.departure_time += stu.departure_delay;
+            vehicle.data.schedule_relation = stu.schedule_relationship;
+        }
     }
 
     // Finally sort by arrival time

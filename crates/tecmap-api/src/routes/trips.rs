@@ -9,8 +9,9 @@ use tecmap_db::{
     schema::{stop_times, stops},
 };
 use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
+use tecmap_common::DbPool;
 
-use crate::{DbPool, errors::ApiError};
+use crate::errors::ApiError;
 
 #[derive(Deserialize)]
 pub struct TripQuery {

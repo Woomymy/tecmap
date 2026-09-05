@@ -7,8 +7,8 @@ edition = "2024"
 actix-web = "4"
 actix-cors = "0.7.1"
 actix-files = "0.7.0"
-
-tecmap-db = { path = "../tecmap-db" }
+tecmap-common.workspace = true
+tecmap-db.workspace = true
 tecmap-rt-ingestor.workspace = true
 diesel.workspace = true
 thiserror.workspace = true

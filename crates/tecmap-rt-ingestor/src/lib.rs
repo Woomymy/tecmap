@@ -3,7 +3,7 @@ use std::time::Duration;
 use chrono::Local;
 use prost::Message;
 use redis::{AsyncCommands, RedisError, aio::ConnectionManager, geo::Coord};
-use tecmap_common::proto::{FeedMessage, vehicle_position::VehicleStopStatus};
+use tecmap_common::{DbPool, proto::{FeedMessage, vehicle_position::VehicleStopStatus}};
 use tokio::sync::broadcast::Sender;
 use tracing::error;
 
@@ -15,7 +15,7 @@ pub mod util;
 
 use model::*;
 use util::*;
-pub type DbPool = diesel::r2d2::Pool<diesel::r2d2::ConnectionManager<diesel::PgConnection>>;
+
 pub const VEHICLE_TTL: u64 = 60;
 
 pub async fn start_gtfs_rt_ingestor_worker(

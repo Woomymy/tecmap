@@ -11,9 +11,9 @@ use tecmap_db::{
     view_schema::stop_lines,
 };
 use tecmap_rt_ingestor::model::StopTimeUpdateDto;
+use tecmap_common::DbPool;
 
 use crate::{
-    DbPool,
     errors::ApiError,
     model::{stop::StopsDetailsResponse, viewbox::Viewbox},
 };

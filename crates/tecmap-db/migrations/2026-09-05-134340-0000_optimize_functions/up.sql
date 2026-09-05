@@ -159,12 +159,18 @@ RETURNS TABLE (
 )
 LANGUAGE SQL STABLE
 AS $$
-WITH running_services AS (SELECT service_id FROM get_running_services(ts::date))
+WITH running_services AS (
+    SELECT service_id, 0 AS service_offset FROM get_running_services(ts::date)
+    UNION ALL
+    SELECT service_id, 86400 AS service_offset FROM get_running_services((ts::date - INTERVAL '1 day' )::date)
+    -- Only run before 05h00
+    WHERE get_seconds_from_midnight(ts, ts::date) < 18000
+)
 SELECT st.trip_id,
     t.headsign as trip_headsign,
     tls.stop_name AS trip_last_stop_name,
-    st.arrival_time,
-    st.departure_time,
+    st.arrival_time - rs.service_offset AS arrival_time,
+    st.departure_time - rs.service_offset AS departure_time,
     st.stop_sequence,
     r.id as route_id,
     r.short_name as route_short_name,
@@ -172,9 +178,9 @@ SELECT st.trip_id,
 FROM stop_times AS st
 JOIN trips AS t ON t.id = st.trip_id
 JOIN routes AS r ON r.id = t.route_id
+JOIN running_services AS rs ON rs.service_id = t.service_id
 LEFT JOIN LATERAL get_trip_last_stop(st.trip_id) tls ON TRUE
 WHERE st.stop_id = tgt_stop_id
-  AND get_seconds_from_midnight(ts, ts::date) <= arrival_time
-  AND EXISTS (SELECT 1 FROM running_services WHERE service_id = t.service_id)
-ORDER BY arrival_time ASC, trip_id, stop_sequence ASC;
+  AND get_seconds_from_midnight(ts, ts::date) + rs.service_offset <= arrival_time
+ORDER BY (st.arrival_time - rs.service_offset) ASC, trip_id, stop_sequence ASC;
 $$;

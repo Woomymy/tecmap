@@ -1,6 +1,6 @@
 use redis::{AsyncTypedCommands, aio::ConnectionManager};
 use serde_json::json;
-use tecmap_rt_ingestor::model::VehicleDto;
+use tecmap_rt_ingestor::{enums::RedisKey, model::VehicleDto};
 
 use crate::{errors::ApiError, model::viewbox::Viewbox};
 
@@ -14,6 +14,7 @@ pub async fn fetch_vehicles_in_viewbox(
         min_lon,
         max_lon,
     } = viewbox;
+
     let center_lat = (max_lat + min_lat) / 2.0;
     let center_lon = (min_lon + max_lon) / 2.0;
     let lat_meters_per_degree = 111_280.0;
@@ -26,7 +27,7 @@ pub async fn fetch_vehicles_in_viewbox(
         (vb_width / 2.0 * lat_meters_per_degree).max(vb_height / 2.0 * lon_meters_per_degree);
 
     let mut cmd: redis::Cmd = redis::cmd("GEOSEARCH");
-    cmd.arg("rt:geo")
+    cmd.arg(RedisKey::RtGeoIndex)
         .arg("FROMLONLAT")
         .arg(center_lon)
         .arg(center_lat)
@@ -49,8 +50,8 @@ pub async fn fetch_vehicles_in_viewbox(
         .mget(
             trips
                 .iter()
-                .map(|k| format!("rt:trip_vehicles:{k}"))
-                .collect::<Vec<String>>(),
+                .map(|k| RedisKey::RtTripVehicle(k))
+                .collect::<Vec<RedisKey>>(),
         )
         .await
         .map_err(ApiError::RedisError)?;

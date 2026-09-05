@@ -8,7 +8,7 @@ use tecmap_db::{
     models::{Stop, StopTime},
     schema::{stop_times, stops},
 };
-use tecmap_rt_ingestor::model::StopTimeUpdateDto;
+use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
 
 use crate::{DbPool, errors::ApiError};
 
@@ -58,7 +58,7 @@ async fn get_stops_by_trip_id(
     .await??;
 
     let trip_time_updates = rd_connection
-        .zrange::<_, Vec<String>>(format!("rt:stop_times_updates:{}", trip_id), 0, -1)
+        .zrange::<_, Vec<String>>(RedisKey::RtStopTimesUpdates(&trip_id), 0, -1)
         .await
         .map_err(ApiError::RedisError)?
         .iter()

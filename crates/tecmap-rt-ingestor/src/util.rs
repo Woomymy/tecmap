@@ -2,7 +2,10 @@ use diesel::QueryDsl;
 use redis::{AsyncCommands, aio::ConnectionManager};
 use tecmap_db::schema::{routes, stop_times};
 
-use crate::{enums::IngestorError, model::TripPointData};
+use crate::{
+    enums::{IngestorError, RedisKey},
+    model::TripPointData,
+};
 use diesel::prelude::*;
 
 pub async fn get_route_color_and_short_name(
@@ -11,7 +14,7 @@ pub async fn get_route_color_and_short_name(
     route_id: &str,
 ) -> TripPointData {
     if let Ok(result) = rd_connection
-        .hgetall::<_, TripPointData>(format!("static:route:{}", route_id))
+        .hgetall::<_, TripPointData>(RedisKey::StaticRoutePoint(route_id))
         .await
     {
         return result;
@@ -26,8 +29,8 @@ pub async fn get_route_color_and_short_name(
             let keys = TripPointData::new(data.1, data.0);
 
             let _ = rd_connection
-                .hset_multiple::<String, _, _, String>(
-                    format!("static:route:{}", route_id),
+                .hset_multiple::<_, _, _, ()>(
+                    RedisKey::StaticRoutePoint(route_id),
                     &keys.to_redis_pairs(),
                 )
                 .await;
@@ -45,10 +48,10 @@ pub async fn get_scheduled_departure_time(
     trip_id: &str,
     stop_sequence: u32,
 ) -> Result<i32, IngestorError> {
-    let rediskey = format!("static:departure_time:{}:{}", trip_id, stop_sequence);
+    let redis_key = RedisKey::StaticDepartureTime(trip_id, stop_sequence);
 
     // Key found in cache
-    if let Ok(result) = rd_connection.get::<_, i32>(&rediskey).await {
+    if let Ok(result) = rd_connection.get::<_, i32>(&redis_key).await {
         return Ok(result);
     }
 
@@ -60,7 +63,7 @@ pub async fn get_scheduled_departure_time(
 
     // Cache the reponse
     let _ = rd_connection
-        .set_ex::<_, _, ()>(&rediskey, time, 3600)
+        .set_ex::<_, _, ()>(&redis_key, time, 3600)
         .await;
 
     Ok(time)
@@ -72,10 +75,10 @@ pub async fn get_scheduled_arrival_time(
     trip_id: &str,
     stop_sequence: u32,
 ) -> Result<i32, IngestorError> {
-    let rediskey = format!("static:arrival_time:{}:{}", trip_id, stop_sequence);
+    let redis_key = RedisKey::StaticArrivalTime(trip_id, stop_sequence);
 
     // Key found in cache
-    if let Ok(result) = rd_connection.get::<_, i32>(&rediskey).await {
+    if let Ok(result) = rd_connection.get::<_, i32>(&redis_key).await {
         return Ok(result);
     }
 
@@ -87,7 +90,7 @@ pub async fn get_scheduled_arrival_time(
 
     // Cache the reponse
     let _ = rd_connection
-        .set_ex::<_, _, ()>(&rediskey, time, 3600)
+        .set_ex::<_, _, ()>(&redis_key, time, 3600)
         .await;
 
     Ok(time)

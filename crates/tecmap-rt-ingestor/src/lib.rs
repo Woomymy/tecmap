@@ -7,7 +7,7 @@ use tecmap_common::proto::{FeedMessage, vehicle_position::VehicleStopStatus};
 use tokio::sync::broadcast::Sender;
 use tracing::error;
 
-use crate::enums::IngestorMessage;
+use crate::enums::{IngestorMessage, RedisKey};
 
 pub mod enums;
 pub mod model;
@@ -96,33 +96,33 @@ pub async fn start_gtfs_rt_ingestor_worker(
 
                     // Store the tripdata for the vehicle
                     pipe.set_ex(
-                        format!("rt:trip_vehicles:{}", v_trip.trip_id()),
+                        RedisKey::RtTripVehicle(v_trip.trip_id()),
                         serde_json::to_string(&vehicle).unwrap(),
                         VEHICLE_TTL,
                     );
 
                     // Store an alias
                     pipe.set_ex(
-                        format!("rt:vehicle:{}", v_desc.id()),
+                        RedisKey::RtVehicleTrip(v_desc.id()),
                         v_trip.trip_id(),
                         VEHICLE_TTL,
                     );
 
                     // Store geo and a score for expire
                     pipe.geo_add(
-                        "rt:geo",
+                        RedisKey::RtGeoIndex,
                         (
                             Coord::lon_lat(v_pos.longitude, v_pos.latitude),
                             v_trip.trip_id(),
                         ),
                     );
-                    pipe.zadd("rt:geo:expire", v_trip.trip_id(), now);
+                    pipe.zadd(RedisKey::RtGeoIndexExpire, v_trip.trip_id(), now);
                 }
             }
 
             if let Some(trip_update) = entity.trip_update {
                 let trip_id = trip_update.trip.trip_id();
-                let trip_update_key = format!("rt:trip_updates:{}", trip_id);
+                let trip_update_key = RedisKey::RtTripUpdates(trip_id);
 
                 // Store the trip update data in redis
                 let update_data = TripUpdateData {
@@ -131,13 +131,10 @@ pub async fn start_gtfs_rt_ingestor_worker(
                     schedule_relationship: trip_update.trip.schedule_relationship().as_str_name(),
                 };
 
-                pipe.hset_multiple::<&str, &str, &str>(
-                    &trip_update_key,
-                    &update_data.to_redis_pairs(),
-                );
+                pipe.hset_multiple(&trip_update_key, &update_data.to_redis_pairs());
                 pipe.expire(&trip_update_key, 300);
 
-                let stop_times_key = format!("rt:stop_times_updates:{}", trip_id);
+                let stop_times_key = RedisKey::RtStopTimesUpdates(trip_id);
 
                 for stu in &trip_update.stop_time_update {
                     let stop_id = match &stu.stop_id {
@@ -187,7 +184,11 @@ pub async fn start_gtfs_rt_ingestor_worker(
 
             // Expire old rt:geo keys
             if let Ok(expired_ids) = connection
-                .zrangebyscore::<_, _, _, Vec<String>>("rt:geo:expire", "-inf", expire_range)
+                .zrangebyscore::<_, _, _, Vec<String>>(
+                    RedisKey::RtGeoIndexExpire,
+                    "-inf",
+                    expire_range,
+                )
                 .await
                 && !expired_ids.is_empty()
             {

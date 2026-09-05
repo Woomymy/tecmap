@@ -29,14 +29,13 @@ async fn main() -> std::io::Result<()> {
     let redis_cm = redis::aio::ConnectionManager::new(redis_client)
         .await
         .unwrap();
-    let vehicles_cm = redis_cm.clone();
 
     let static_path = std::env::var("STATIC_PATH").unwrap_or(String::from("static"));
 
     info!("Starting workers and server");
 
     tokio::spawn(start_gtfs_rt_ingestor_worker(
-        vehicles_cm,
+        redis_cm.clone(),
         pool.clone(),
         tx.clone(),
         std::env::var("GTFS_RT_VEHICLES_URL").unwrap(),

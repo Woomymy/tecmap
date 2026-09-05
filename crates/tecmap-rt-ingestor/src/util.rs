@@ -17,6 +17,7 @@ pub async fn get_route_color_and_short_name(
         .hgetall::<_, TripPointData>(RedisKey::StaticRoutePoint(route_id))
         .await
     {
+
         return result;
     }
 

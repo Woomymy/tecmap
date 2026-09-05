@@ -53,7 +53,7 @@ pub struct TripPointData {
 impl TripPointData {
     pub fn new(short_name: String, color: Option<String>) -> Self {
         TripPointData {
-            color: color.unwrap_or(String::from("#FFFFFF")),
+            color: color.unwrap_or(String::from("FFFFFF")),
             short_name,
         }
     }
@@ -69,7 +69,7 @@ impl TripPointData {
 impl Default for TripPointData {
     fn default() -> Self {
         TripPointData {
-            color: String::from("#FFFFFF"),
+            color: String::from("FFFFFF"),
             short_name: String::from("No"),
         }
     }
@@ -77,15 +77,16 @@ impl Default for TripPointData {
 
 impl FromRedisValue for TripPointData {
     fn from_redis_value(v: redis::Value) -> Result<Self, redis::ParsingError> {
-        let pairs: HashMap<String, String> = FromRedisValue::from_redis_value(v)?;
+        let mut pairs: HashMap<String, String> = FromRedisValue::from_redis_value(v)?;
 
-        if let (Some(color), Some(short_name)) = (pairs.get("color"), pairs.get("short_name")) {
+        if let (Some(color), Some(short_name))
+            = (pairs.remove("color"), pairs.remove("short_name")) {
             Ok(TripPointData {
-                color: color.clone(),
-                short_name: short_name.clone(),
+                color,
+                short_name,
             })
         } else {
-            Ok(TripPointData::default())
+            Err(redis::ParsingError::from("Fields `color` and `short_name` missing"))
         }
     }
 }

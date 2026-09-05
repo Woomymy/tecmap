@@ -1,14 +1,14 @@
 -- Your SQL goes here
 CREATE TABLE trips (
-    id VARCHAR PRIMARY KEY,
-    short_name VARCHAR,
+    id TEXT PRIMARY KEY,
+    short_name TEXT,
     direction_id SMALLINT,
-    block_id VARCHAR,
-    headsign VARCHAR,
+    block_id TEXT,
+    headsign TEXT,
 
-    service_id VARCHAR NOT NULL,
-    route_id VARCHAR NOT NULL,
-    shape_id VARCHAR,
+    service_id TEXT NOT NULL,
+    route_id TEXT NOT NULL,
+    shape_id TEXT,
 
     FOREIGN KEY (service_id) REFERENCES calendar_services(service_id),
     FOREIGN KEY (route_id) REFERENCES routes(id),
@@ -21,10 +21,10 @@ CREATE INDEX idx_trips_block_id ON trips(block_id) WHERE block_id IS NOT NULL;
 CREATE INDEX idx_trips_route_service_id ON trips(route_id, service_id);
 
 CREATE TABLE stop_times (
-    trip_id VARCHAR NOT NULL,
+    trip_id TEXT NOT NULL,
     arrival_time INT NOT NULL,
     departure_time INT NOT NULL,
-    stop_id VARCHAR NOT NULL,
+    stop_id TEXT NOT NULL,
     stop_sequence INT NOT NULL,
     pickup_type SMALLINT NOT NULL DEFAULT 0,
     drop_off_type SMALLINT NOT NULL DEFAULT 0,

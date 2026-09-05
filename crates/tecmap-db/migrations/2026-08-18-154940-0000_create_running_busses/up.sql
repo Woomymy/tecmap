@@ -1,7 +1,7 @@
 -- Services running on date
 CREATE OR REPLACE FUNCTION get_running_services(date_when DATE)
 RETURNS TABLE (
-    service_id VARCHAR
+    service_id TEXT
 )
 LANGUAGE SQL
 AS $$
@@ -41,8 +41,8 @@ $$;
 -- Trips running on day (using the services list)
 CREATE OR REPLACE FUNCTION get_trips_today(date_when DATE)
 RETURNS TABLE (
-    id VARCHAR,
-    service_id VARCHAR
+    id TEXT,
+    service_id TEXT
 )
 LANGUAGE SQL
 AS $$
@@ -62,7 +62,7 @@ $$;
 -- Get currently started trips
 CREATE OR REPLACE FUNCTION get_running_trips(ts TIMESTAMP)
 RETURNS TABLE (
-    id VARCHAR
+    id TEXT
 )
 LANGUAGE SQL
 AS $$
@@ -76,14 +76,14 @@ $$;
 -- Get busses 
 CREATE OR REPLACE FUNCTION get_busses_running_at(ts TIMESTAMP)
 RETURNS TABLE (
-    trip_id VARCHAR,
-    trip_headsign VARCHAR,
+    trip_id TEXT,
+    trip_headsign TEXT,
     arrival_time INT,
     departure_time INT,
-    stop_id VARCHAR,
+    stop_id TEXT,
     stop_sequence INT,
-    route_id VARCHAR,
-    route_short_name VARCHAR
+    route_id TEXT,
+    route_short_name TEXT
 )
 LANGUAGE SQL
 AS $$
@@ -98,10 +98,10 @@ ORDER BY trip_id, stop_sequence ASC;
 $$;
 
 -- Get the name of the last stop of a trip 
-CREATE OR REPLACE FUNCTION get_trip_last_stop(tgt_trip_id VARCHAR)
+CREATE OR REPLACE FUNCTION get_trip_last_stop(tgt_trip_id TEXT)
 RETURNS TABLE (
-    stop_id VARCHAR,
-    stop_name VARCHAR
+    stop_id TEXT,
+    stop_name TEXT
 )
 LANGUAGE SQL
 AS $$
@@ -114,17 +114,17 @@ LIMIT 1;
 $$;
 
 -- Get busses 
-CREATE OR REPLACE FUNCTION get_next_busses_at(tgt_stop_id VARCHAR, ts TIMESTAMP)
+CREATE OR REPLACE FUNCTION get_next_busses_at(tgt_stop_id TEXT, ts TIMESTAMP)
 RETURNS TABLE (
-    trip_id VARCHAR,
-    trip_headsign VARCHAR,
-    trip_last_stop_name VARCHAR,
+    trip_id TEXT,
+    trip_headsign TEXT,
+    trip_last_stop_name TEXT,
     arrival_time INT,
     departure_time INT,
     stop_sequence INT,
-    route_id VARCHAR,
-    route_short_name VARCHAR,
-    route_color VARCHAR
+    route_id TEXT,
+    route_short_name TEXT,
+    route_color TEXT
 )
 LANGUAGE SQL
 AS $$

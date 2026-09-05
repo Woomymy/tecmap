@@ -5,12 +5,12 @@ diesel::table! {
     use postgis_diesel::sql_types::*;
 
     agencies (id) {
-        id -> Varchar,
-        name -> Varchar,
-        url -> Varchar,
-        timezone -> Varchar,
-        lang -> Varchar,
-        phone -> Varchar,
+        id -> Text,
+        name -> Text,
+        url -> Text,
+        timezone -> Text,
+        lang -> Text,
+        phone -> Text,
     }
 }
 
@@ -19,7 +19,7 @@ diesel::table! {
     use postgis_diesel::sql_types::*;
 
     calendar_exceptions (service_id, exception_date) {
-        service_id -> Varchar,
+        service_id -> Text,
         exception_date -> Date,
         exception_type -> Int2,
     }
@@ -30,7 +30,7 @@ diesel::table! {
     use postgis_diesel::sql_types::*;
 
     calendar_services (service_id) {
-        service_id -> Varchar,
+        service_id -> Text,
         monday -> Bool,
         tuesday -> Bool,
         wednesday -> Bool,
@@ -57,14 +57,14 @@ diesel::table! {
     use postgis_diesel::sql_types::*;
 
     routes (id) {
-        id -> Varchar,
-        agency_id -> Varchar,
-        short_name -> Varchar,
-        long_name -> Varchar,
-        desc -> Nullable<Varchar>,
+        id -> Text,
+        agency_id -> Text,
+        short_name -> Text,
+        long_name -> Text,
+        desc -> Nullable<Text>,
         #[sql_name = "type"]
         type_ -> Int2,
-        url -> Nullable<Varchar>,
+        url -> Nullable<Text>,
         #[max_length = 6]
         color -> Nullable<Varchar>,
     }
@@ -75,7 +75,7 @@ diesel::table! {
     use postgis_diesel::sql_types::*;
 
     shapes (id, pt_sequence) {
-        id -> Varchar,
+        id -> Text,
         pt_lat -> Float8,
         pt_lon -> Float8,
         pt_geom -> Geometry,
@@ -88,7 +88,7 @@ diesel::table! {
     use postgis_diesel::sql_types::*;
 
     shapes_lines (id) {
-        id -> Varchar,
+        id -> Text,
         line_geom -> Geometry,
     }
 }
@@ -114,10 +114,10 @@ diesel::table! {
     use postgis_diesel::sql_types::*;
 
     stop_times (trip_id, stop_sequence) {
-        trip_id -> Varchar,
+        trip_id -> Text,
         arrival_time -> Int4,
         departure_time -> Int4,
-        stop_id -> Varchar,
+        stop_id -> Text,
         stop_sequence -> Int4,
         pickup_type -> Int2,
         drop_off_type -> Int2,
@@ -148,14 +148,14 @@ diesel::table! {
     use postgis_diesel::sql_types::*;
 
     trips (id) {
-        id -> Varchar,
-        short_name -> Nullable<Varchar>,
+        id -> Text,
+        short_name -> Nullable<Text>,
         direction_id -> Nullable<Int2>,
-        block_id -> Nullable<Varchar>,
-        headsign -> Nullable<Varchar>,
-        service_id -> Varchar,
-        route_id -> Varchar,
-        shape_id -> Nullable<Varchar>,
+        block_id -> Nullable<Text>,
+        headsign -> Nullable<Text>,
+        service_id -> Text,
+        route_id -> Text,
+        shape_id -> Nullable<Text>,
     }
 }
 

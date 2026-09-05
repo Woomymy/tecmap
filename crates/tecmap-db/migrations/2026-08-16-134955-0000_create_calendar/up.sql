@@ -1,6 +1,6 @@
 -- Your SQL goes here
 CREATE TABLE calendar_services (
-    service_id VARCHAR PRIMARY KEY,
+    service_id TEXT PRIMARY KEY,
 
     monday BOOLEAN NOT NULL DEFAULT FALSE,
     tuesday BOOLEAN NOT NULL DEFAULT FALSE,
@@ -16,10 +16,14 @@ CREATE TABLE calendar_services (
 CREATE INDEX idx_calendar_dates ON calendar_services (start_date, end_date);
 
 CREATE TABLE calendar_exceptions (
-    service_id VARCHAR,
+    service_id TEXT,
     "exception_date" DATE NOT NULL,
     exception_type SMALLINT NOT NULL,
 
     FOREIGN KEY (service_id) REFERENCES calendar_services(service_id),
     PRIMARY KEY (service_id, exception_date)
 );
+
+CREATE INDEX IF NOT EXISTS idx_calendar_exceptions_date_type
+ON calendar_exceptions (exception_date, exception_type)
+INCLUDE (service_id);

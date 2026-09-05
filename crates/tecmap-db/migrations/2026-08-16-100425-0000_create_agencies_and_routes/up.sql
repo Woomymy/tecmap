@@ -1,21 +1,21 @@
 -- Your SQL goes here
 CREATE TABLE agencies (
-    id VARCHAR PRIMARY KEY,
-    "name" VARCHAR NOT NULL,
-    "url" VARCHAR NOT NULL,
-    timezone VARCHAR NOT NULL,
-    lang VARCHAR NOT NULL,
-    phone VARCHAR NOT NULL
+    id TEXT PRIMARY KEY,
+    "name" TEXT NOT NULL,
+    "url" TEXT NOT NULL,
+    timezone TEXT NOT NULL,
+    lang TEXT NOT NULL,
+    phone TEXT NOT NULL
 );
 
 CREATE TABLE routes (
-    id VARCHAR PRIMARY KEY,
-    agency_id VARCHAR NOT NULL,
-    short_name VARCHAR NOT NULL,
-    long_name VARCHAR NOT NULL,
-    "desc" VARCHAR,
+    id TEXT PRIMARY KEY,
+    agency_id TEXT NOT NULL,
+    short_name TEXT NOT NULL,
+    long_name TEXT NOT NULL,
+    "desc" TEXT,
     "type" SMALLINT NOT NULL,
-    "url" VARCHAR,
+    "url" TEXT,
     color VARCHAR(6),
 
     FOREIGN KEY (agency_id) REFERENCES agencies(id)

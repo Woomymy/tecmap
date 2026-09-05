@@ -8,6 +8,8 @@ use serde_json::json;
 pub enum ApiError {
     #[error("{0} not found")]
     NotFound(&'static str),
+    #[error("Bad request: {0}")]
+    BadRequest(&'static str),
     #[error("Database error: {0}")]
     DbTransaction(#[from] diesel::result::Error),
     #[error("Database pool error: {0}")]
@@ -25,7 +27,7 @@ impl ResponseError for ApiError {
             | ApiError::DbTransaction(_)
             | ApiError::RedisError(_)
             | ApiError::SerdeError(_) => "Une erreur interne est survenue".to_string(),
-            ApiError::NotFound(_) => self.to_string(),
+            ApiError::NotFound(_) | ApiError::BadRequest(_) => self.to_string(),
         };
 
         eprintln!("{}", *self);
@@ -45,6 +47,7 @@ impl ResponseError for ApiError {
             ApiError::RedisError(_) => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::SerdeError(_) => StatusCode::INTERNAL_SERVER_ERROR,
             ApiError::NotFound(_) => StatusCode::NOT_FOUND,
+            ApiError::BadRequest(_) => StatusCode::BAD_REQUEST
         }
     }
 }

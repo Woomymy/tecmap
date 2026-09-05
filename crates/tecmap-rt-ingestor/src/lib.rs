@@ -55,7 +55,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
         let mut pipe = redis::pipe();
 
         let mut vehicles_updated = false;
-        let mut new_vehicles: Vec<VehicleDto> = Vec::with_capacity(4096);
+
         for entity in feed_message.entity {
             if let Some(vehicle) = entity.vehicle {
                 vehicles_updated = true;
@@ -86,9 +86,22 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         route_color,
                         route_short_name,
                     };
+                    let vehicle_json = match serde_json::to_string(&vehicle) {
+                        Ok(json) => json,
+                        Err(error) => {
+                            error!(
+                                feed = %feed_url,
+                                trip_id = %vehicle.trip_id,
+                                vehicle_id = %vehicle.vehicle_id,
+                                %error,
+                                "Vehicle serialization failed"
+                            );
+                            continue;
+                        }
+                    };
                     pipe.set_ex(
                         format!("rt:trip_vehicles:{}", v_trip.trip_id()),
-                        serde_json::to_string(&vehicle).unwrap(),
+                        vehicle_json,
                         60,
                     );
                     // Store an alias
@@ -101,8 +114,6 @@ pub async fn start_gtfs_rt_ingestor_worker(
                             v_trip.trip_id(),
                         ),
                     );
-
-                    new_vehicles.push(vehicle);
                 }
             }
 

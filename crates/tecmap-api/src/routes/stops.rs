@@ -146,6 +146,10 @@ async fn get_stops_geojson(
     pool: web::Data<DbPool>,
     params: web::Query<Viewbox>,
 ) -> actix_web::Result<impl Responder> {
+    if !params.fits_in(&Viewbox::belgium()) {
+        return Err(ApiError::BadRequest("Viewbox too big").into());
+    }
+
     let stops = web::block(move || {
         let mut connection = pool.get().map_err(ApiError::DbPool)?;
 

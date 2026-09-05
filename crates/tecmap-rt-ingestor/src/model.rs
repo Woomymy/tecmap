@@ -1,3 +1,6 @@
+use std::collections::HashMap;
+
+use redis::FromRedisValue;
 use serde::{Deserialize, Serialize};
 
 #[derive(Serialize, Deserialize)]
@@ -25,8 +28,64 @@ pub struct StopTimeUpdateDto {
 }
 
 #[derive(Serialize, Deserialize)]
-pub struct TripUpdateDto {
-    pub trip_id: String,
-    pub route_id: String,
-    pub stop_times_updates: Vec<StopTimeUpdateDto>,
+pub struct TripUpdateData<'a> {
+    pub start_time: &'a str,
+    pub start_date: &'a str,
+    pub schedule_relationship: &'a str,
+}
+
+impl<'a> TripUpdateData<'a> {
+    pub fn to_redis_pairs(&self) -> [(&'static str, &'a str); 3] {
+        [
+            ("start_time", self.start_time),
+            ("start_date", self.start_date),
+            ("schedule_relationship", self.schedule_relationship),
+        ]
+    }
+}
+
+#[derive(Serialize, Deserialize)]
+pub struct TripPointData {
+    pub color: String,
+    pub short_name: String,
+}
+
+impl TripPointData {
+    pub fn new(short_name: String, color: Option<String>) -> Self {
+        TripPointData {
+            color: color.unwrap_or(String::from("#FFFFFF")),
+            short_name,
+        }
+    }
+
+    pub fn to_redis_pairs(&self) -> [(&'static str, String); 2] {
+        [
+            ("color", self.color.clone()),
+            ("short_name", self.short_name.clone()),
+        ]
+    }
+}
+
+impl Default for TripPointData {
+    fn default() -> Self {
+        TripPointData {
+            color: String::from("#FFFFFF"),
+            short_name: String::from("No"),
+        }
+    }
+}
+
+impl FromRedisValue for TripPointData {
+    fn from_redis_value(v: redis::Value) -> Result<Self, redis::ParsingError> {
+        let pairs: HashMap<String, String> = FromRedisValue::from_redis_value(v)?;
+
+        if let (Some(color), Some(short_name)) = (pairs.get("color"), pairs.get("short_name")) {
+            Ok(TripPointData {
+                color: color.clone(),
+                short_name: short_name.clone(),
+            })
+        } else {
+            Ok(TripPointData::default())
+        }
+    }
 }

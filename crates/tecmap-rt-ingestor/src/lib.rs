@@ -69,7 +69,11 @@ pub async fn start_gtfs_rt_ingestor_worker(
                 ) {
                     let status = vehicle.current_status();
                     let is_stopped = status == VehicleStopStatus::StoppedAt;
-                    let (route_color, route_short_name) = get_route_color_and_short_name(
+
+                    let TripPointData {
+                        color: route_color,
+                        short_name: route_short_name,
+                    } = get_route_color_and_short_name(
                         &mut connection,
                         &mut db_connection,
                         v_trip.route_id(),
@@ -121,16 +125,16 @@ pub async fn start_gtfs_rt_ingestor_worker(
                 let trip_update_key = format!("rt:trip_updates:{}", trip_id);
 
                 // Store the trip update data in redis
-                let update_data = [
-                    ("start_time", trip_update.trip.start_time()),
-                    ("start_date", trip_update.trip.start_date()),
-                    (
-                        "schedule_relation",
-                        trip_update.trip.schedule_relationship().as_str_name(),
-                    ),
-                ];
+                let update_data = TripUpdateData {
+                    start_time: trip_update.trip.start_time(),
+                    start_date: trip_update.trip.start_date(),
+                    schedule_relationship: trip_update.trip.schedule_relationship().as_str_name(),
+                };
 
-                pipe.hset_multiple::<&str, &str, &str>(&trip_update_key, &update_data);
+                pipe.hset_multiple::<&str, &str, &str>(
+                    &trip_update_key,
+                    &update_data.to_redis_pairs(),
+                );
                 pipe.expire(&trip_update_key, 300);
 
                 let stop_times_key = format!("rt:stop_times_updates:{}", trip_id);

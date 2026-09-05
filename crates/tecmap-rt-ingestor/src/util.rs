@@ -1,28 +1,20 @@
-use std::collections::HashMap;
-
 use diesel::QueryDsl;
 use redis::{AsyncCommands, aio::ConnectionManager};
 use tecmap_db::schema::{routes, stop_times};
 
-use crate::enums::IngestorError;
+use crate::{enums::IngestorError, model::TripPointData};
 use diesel::prelude::*;
 
 pub async fn get_route_color_and_short_name(
     rd_connection: &mut ConnectionManager,
     db_connection: &mut diesel::PgConnection,
     route_id: &str,
-) -> (String, String) {
+) -> TripPointData {
     if let Ok(result) = rd_connection
-        .hgetall(format!("static:route:{}", route_id))
+        .hgetall::<_, TripPointData>(format!("static:route:{}", route_id))
         .await
     {
-        let result: HashMap<String, String> = result;
-        if let (Some(color), Some(short_name)) = (
-            result.get("color").cloned(),
-            result.get("short_name").cloned(),
-        ) {
-            return (color, short_name);
-        }
+        return result;
     }
 
     match routes::table
@@ -31,20 +23,19 @@ pub async fn get_route_color_and_short_name(
         .get_result::<(Option<String>, String)>(db_connection)
     {
         Ok(data) => {
-            let color = data.0.unwrap_or(String::from("#FFF"));
-            let short_name = data.1;
-            let keys = [("color", &color), ("short_name", &short_name)];
+            let keys = TripPointData::new(data.1, data.0);
 
             let _ = rd_connection
-                .hset_multiple::<String, &str, &String, String>(
+                .hset_multiple::<String, _, _, String>(
                     format!("static:route:{}", route_id),
-                    &keys,
+                    &keys.to_redis_pairs(),
                 )
                 .await;
-            (color, short_name)
+
+            keys
         }
         // Fallback color
-        Err(_) => (String::from("#FFFFFF"), String::from("No")),
+        Err(_) => TripPointData::default(),
     }
 }
 

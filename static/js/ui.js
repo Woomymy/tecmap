@@ -158,6 +158,16 @@ function initOverlayEvents() {
         btnVehicles.classList.add('active');
         btnStops.classList.remove('active');
     });
+
+    const current = util.getCurrentDisplay();
+
+    if (current === "stops") {
+        btnStops.classList.add('active');
+        btnVehicles.classList.remove('active');
+    } else if (current === "vehicles") {
+        btnVehicles.classList.add('active');
+        btnStops.classList.remove('active');
+    }
 }
 
 /**

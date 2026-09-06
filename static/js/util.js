@@ -1,3 +1,5 @@
+import { refreshMap } from './ui.js'
+
 export function formatDelay(seconds) {
     const sign = seconds > 0 ? "+" : "";
     const minutes = Math.floor(seconds / 60);
@@ -36,4 +38,16 @@ export function setLayersVisibility(map, type, visible) {
             map.setLayoutProperty(layerId, 'visibility', visibility);
         }
     });
+}
+
+export function setCurrentDisplay(display) {
+    const url = new URL(window.location);
+    url.searchParams.set('display', display);
+    window.history.pushState({}, '', url);
+
+    refreshMap();
+}
+
+export function getCurrentDisplay() {
+    return (new URLSearchParams(window.location.search)).get('display') || 'stops';
 }

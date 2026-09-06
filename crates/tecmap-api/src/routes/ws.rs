@@ -50,6 +50,15 @@ pub async fn websocket(
                             if let Ok(bbox_update) = serde_json::from_str::<Viewbox>(&text) {
                                 client_viewbox = bbox_update;
                             }
+
+                            if let Ok(vehicles) = fetch_vehicles_in_viewbox(
+                                &mut connection,
+                                &client_viewbox
+                            ).await
+                                && let Ok(json) = serde_json::to_string(&vehicles)
+                                    && session.text(json).await.is_err() {
+                                        break;
+                                    }
                         },
                         _ => {}
                     };

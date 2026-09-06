@@ -98,6 +98,7 @@ function initVehiclesEvents() {
         if (!f) return;
         const [lon, lat] = f.geometry.coordinates;
 
+        const now = util.getSecondsFromMidnight();
         const popup = new maplibregl.Popup({ className: 'vehicle-info-popup' })
             .setLngLat([lon, lat])
             .setHTML(
@@ -106,13 +107,25 @@ function initVehiclesEvents() {
             .addTo(map);
 
         const stops_data = await fetch(`${API_BASE}/trips/stops?trip_id=${f.properties.trip_id}`);
-        const next_stops = await stops_data.json();
+        const trip_stops = await stops_data.json();
 
-        const popup_html = `<ul>${next_stops.map(st => {
-            return `<li class="${st.schedule_relationship == "SKIPPED" ? "bus-skipped" : ""}">
+        const next_stop_seq = f.properties?.next_stop ?? 0;
+
+        const popup_html = `<ul>${trip_stops.map(st => {
+            // First stop should be dipslayed until departure (next_stop_seq defaults to 1)
+            if ((st.stop_sequence === 1 && next_stop_seq === 1
+                    && st.departure_time >= now)
+                    || st.stop_sequence > next_stop_seq
+                    /// Always show the last stop
+                    || st.stop_sequence === trip_stops.length
+                ) {
+                return `<li class="${st.schedule_relationship == "SKIPPED" ? "bus-skipped" : ""}">
                       <span class="${util.getDelayClasses(st.real_time, st.departure_delay)}">${util.formatTime(st.arrival_time)} -> ${util.formatTime(st.departure_time)} ${util.formatDelay(st.departure_delay)}</span>
                       ${st.stop_info.name}${!!st.stop_info.desc ? ` (${st.stop_info.desc})` : ""}
                     </li>`
+            } else {
+                return "";
+            }
         }).join('')}</ul>`;
 
         popup.setHTML(popup_html);

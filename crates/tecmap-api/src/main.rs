@@ -30,6 +30,8 @@ async fn main() -> std::io::Result<()> {
         .await
         .unwrap();
 
+    let cors_origin = std::env::var("CORS_ORIGIN").expect("No CORS origin provided");
+
     let static_path = std::env::var("STATIC_PATH").unwrap_or(String::from("static"));
 
     info!("Starting workers and server");
@@ -51,8 +53,13 @@ async fn main() -> std::io::Result<()> {
     ));
 
     HttpServer::new(move || {
+        let cors = Cors::default()
+            .allowed_methods(vec!["GET"])
+            .allowed_origin(&cors_origin)
+            .max_age(3600);
+
         App::new()
-            .wrap(Cors::permissive())
+            .wrap(cors)
             .wrap(TracingLogger::default())
             .app_data(web::Data::new(pool.clone()))
             .app_data(web::Data::new(redis_cm.clone()))

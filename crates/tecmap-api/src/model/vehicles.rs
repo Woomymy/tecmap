@@ -80,6 +80,7 @@ pub async fn fetch_vehicles_in_viewbox(
                     "route_color": v.route_color,
                     "route_short_name": v.route_short_name,
                     "trip_id": v.trip_id,
+                    "next_stop": v.next_stop_sequence
                 }
             })
         })

@@ -26,14 +26,14 @@ window.map = new maplibregl.Map({
                 cluster: true,
                 data: {},
                 clusterRadius: 40,
-                clusterMaxZoom: 14
+                clusterMaxZoom: 10
             },
             'vehicles': {
                 type: 'geojson',
                 cluster: true,
                 data: {},
                 clusterRadius: 40,
-                clusterMaxZoom: 14
+                clusterMaxZoom: 10
             },
             'route-shape': {
                 'type': 'geojson',

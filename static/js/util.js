@@ -25,7 +25,8 @@ export function setLayersVisibility(map, type, visible) {
         layers.push(`${type}-clusters`, `${type}-cluster-count`, `${type}-points`);
 
         if (type === "vehicles") {
-            layers.push("vehicles-points-text")
+            layers.push("vehicles-points-text");
+            layers.push("vehicles-points-borders");
         }
 
 
@@ -50,4 +51,17 @@ export function setCurrentDisplay(display) {
 
 export function getCurrentDisplay() {
     return (new URLSearchParams(window.location.search)).get('display') || 'stops';
+}
+
+export async function loadSvg(name, url) {
+    const res = await fetch(url);
+    const svgText = await res.text();
+
+    const img = new Image(512, 512);
+    img.onload = () => {
+        if (!map.getImage(name)) {
+            map.addImage(name, img, { sdf: true, pixelRatio: 8 });
+        }
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgText);
 }

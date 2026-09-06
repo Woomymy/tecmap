@@ -5,6 +5,7 @@ export { maplibregl };
 import { belgiumBounds } from './constants.js';
 import { initWebSockets } from './api.js';
 import { initMapEvents, refreshMap } from './ui.js';
+import { loadSvg } from './util.js'
 
 window.ws = null;
 
@@ -53,8 +54,10 @@ window.map = new maplibregl.Map({
                 source: "stops",
                 filter: ["has", "point_count"],
                 paint: {
-                    "circle-color": ["step", ["get", "point_count"], "#6ea8fe", 50, "#3d8bfd", 200, "#0d6efd"],
-                    "circle-radius": ["step", ["get", "point_count"], 14, 50, 18, 200, 24]
+                    "circle-color": ["step", ["get", "point_count"], "#fde582", 50, "rgb(255, 218, 69)", 200, "#ffcc00"],
+                    "circle-radius": ["step", ["get", "point_count"], 14, 50, 18, 200, 24],
+                    "circle-stroke-width": 1,
+                    "circle-stroke-color": "#000"
                 }
             },
             {
@@ -64,9 +67,9 @@ window.map = new maplibregl.Map({
                 filter: ["has", "point_count"],
                 layout: {
                     "text-field": ["get", "point_count_abbreviated"],
-                    "text-size": 12
+                    "text-size": 14
                 },
-                paint: { "text-color": "#fff" }
+                paint: { "text-color": "#000" }
             },
             {
                 id: "stops-points",
@@ -74,10 +77,10 @@ window.map = new maplibregl.Map({
                 source: "stops",
                 filter: ["!", ["has", "point_count"]],
                 paint: {
-                    "circle-color": "#ff3b30",
-                    "circle-radius": 5,
+                    "circle-color": "#ff8000",
+                    "circle-radius": 6,
                     "circle-stroke-width": 1,
-                    "circle-stroke-color": "#fff"
+                    "circle-stroke-color": "#000"
                 }
             },
             // Vehicles
@@ -87,8 +90,10 @@ window.map = new maplibregl.Map({
                 source: "vehicles",
                 filter: ["has", "point_count"],
                 paint: {
-                    "circle-color": ["step", ["get", "point_count"], "#6ea8fe", 50, "#3d8bfd", 200, "#0d6efd"],
-                    "circle-radius": ["step", ["get", "point_count"], 14, 50, 18, 200, 24]
+                    "circle-color": ["step", ["get", "point_count"], "#ffa347", 50, "#ff9a35", 200, "#ff8000"],
+                    "circle-radius": ["step", ["get", "point_count"], 14, 50, 18, 200, 24],
+                    "circle-stroke-width": 1,
+                    "circle-stroke-color": "#6B6B6B"
                 }
             },
             {
@@ -98,20 +103,38 @@ window.map = new maplibregl.Map({
                 filter: ["has", "point_count"],
                 layout: {
                     "text-field": ["get", "point_count_abbreviated"],
-                    "text-size": 12
+                    "text-size": 14
                 },
-                paint: { "text-color": "#fff" }
+                paint: { "text-color": "#000" }
+            },
+            {
+                id: "vehicles-points-borders",
+                type: "symbol",
+                source: "vehicles",
+                filter: ["!", ["has", "point_count"]],
+                layout: {
+                    'icon-image': 'arrow',
+                    'icon-allow-overlap': true,
+                    "icon-rotate": ["get", "bearing"],
+                    "icon-size": 0.9
+                },
+                paint: {
+                    "icon-color": "#000",
+                }
             },
             {
                 id: "vehicles-points",
-                type: "circle",
+                type: "symbol",
                 source: "vehicles",
                 filter: ["!", ["has", "point_count"]],
+                layout: {
+                    'icon-image': 'arrow',
+                    'icon-allow-overlap': true,
+                    "icon-rotate": ["get", "bearing"],
+                    "icon-size": 0.8
+                },
                 paint: {
-                    "circle-color": ["concat", "#", ["get", "route_color"]],
-                    "circle-radius": 16,
-                    "circle-stroke-width": 1,
-                    "circle-stroke-color": "#fff",
+                    "icon-color": ["concat", "#", ["get", "route_color"]],
                 }
             },
             {
@@ -121,13 +144,15 @@ window.map = new maplibregl.Map({
                 filter: ["!", ["has", "point_count"]],
                 layout: {
                     "text-field": ["get", "route_short_name"],
-                    "text-size": 16,
-                    "text-allow-overlap": true
+                    "text-size": 14,
+                    "text-allow-overlap": true,
+                    "text-ignore-placement": true,
                 },
                 paint: {
                     "text-color": "#000000"
                 }
             },
+  
             // Trip shapes
             {
                 id: 'route-shape-border-layer',
@@ -166,7 +191,11 @@ window.map = new maplibregl.Map({
     maxBounds: [[2.2, 49.3], [6.6, 51.7]]
 });
 
-map.on('load', () => {
+map.setMissingStyleImageResolver(async (id) => {
+    await loadSvg(id, `/assets/${id}.svg`);
+})
+
+map.on('load', async () => {
     initMapEvents();
     refreshMap();
     initWebSockets();

@@ -53,6 +53,7 @@ async fn get_stops_by_trip_id(
             .inner_join(stops::table)
             .filter(stop_times::trip_id.eq(&params.trip_id))
             .select((StopTime::as_select(), Stop::as_select()))
+            .order(stop_times::stop_sequence.asc())
             .load::<(StopTime, Stop)>(&mut connection)
             .map_err(ApiError::DbTransaction)
     })

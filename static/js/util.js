@@ -1,0 +1,39 @@
+export function formatDelay(seconds) {
+    const sign = seconds > 0 ? "+" : "";
+    const minutes = Math.floor(seconds / 60);
+
+    return `${sign}${minutes} min.`
+}
+
+export function formatTime(seconds) {
+    const hours = Math.floor(seconds / 3600) % 24;
+    const minutes = Math.floor((seconds % 3600) / 60);
+
+    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
+}
+
+export function getDelayClasses(real_time, departure_delay) {
+    return real_time ? departure_delay != 0 ? "bus-not-on-time" : "bus-on-time" : "bus-no-rt";
+}
+
+export function setLayersVisibility(map, type, visible) {
+    let layers = [];
+    const visibility = visible ? 'visible' : 'none';
+    if (type === "vehicles" || type === "stops") {
+        layers.push(`${type}-clusters`, `${type}-cluster-count`, `${type}-points`);
+
+        if (type === "vehicles") {
+            layers.push("vehicles-points-text")
+        }
+
+
+    } else if (type === "shapes") {
+        layers.push("route-shape-border-layer", "route-shape-layer");
+    }
+
+    layers.forEach(layerId => {
+        if (map.getLayer(layerId)) {
+            map.setLayoutProperty(layerId, 'visibility', visibility);
+        }
+    });
+}

@@ -1,18 +1,13 @@
 import * as maplibregl from 'https://unpkg.com/maplibre-gl@^6.3.0/dist/maplibre-gl.mjs';
-// 1. Pour les requêtes HTTP (fetch/axios), utilisez simplement un chemin relatif
-const API_BASE = "/api";
 
-// 2. Pour le WebSocket, construisez l'URL selon l'hôte et le protocole (http/https) actuels
-const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-const WS_BASE = `${protocol}//${window.location.host}/api`;
+import * as util from './util.js';
+import { belgiumBounds, API_BASE } from './constants.js';
+import { initWebSockets } from './api.js';
 
-// Bounding box approximative de la Belgique: [west, south, east, north]
-const belgiumBounds = [2.51, 49.52, 6.15, 51.47];
+window.currentDisplay = "stops";
+window.ws = null;
 
-let currentDisplay = "stops";
-let ws = null;
-
-const map = new maplibregl.Map({
+window.map = new maplibregl.Map({
     container: 'map', // container id
     style: {
         'version': 8,
@@ -47,31 +42,8 @@ map.fitBounds([[belgiumBounds[0], belgiumBounds[1]], [belgiumBounds[2], belgiumB
 });
 map.setMaxBounds([[2.2, 49.3], [6.6, 51.7]]);
 
-function setLayersVisibility(type, visible) {
-    let layers = [];
-    const visibility = visible ? 'visible' : 'none';
-    if (type === "vehicles" || type === "stops") {
-        layers.push(`${type}-clusters`, `${type}-cluster-count`, `${type}-points`);
-
-        if (type === "vehicles") {
-            layers.push("vehicles-points-text")
-        }
-
-
-    } else if (type === "shapes") {
-        layers.push("route-shape-border-layer", "route-shape-layer");
-    }
-
-    layers.forEach(layerId => {
-        if (map.getLayer(layerId)) {
-            map.setLayoutProperty(layerId, 'visibility', visibility);
-        }
-    });
-}
-
 map.on('moveend', () => {
     const b = map.getBounds();
-    const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
 
     if (!!ws) {
         ws.send(JSON.stringify({
@@ -83,13 +55,12 @@ map.on('moveend', () => {
     }
 
     if (currentDisplay === "stops") {
-        setLayersVisibility("vehicles", false);
-        setLayersVisibility("stops", true);
+        util.setLayersVisibility(map, "vehicles", false);
+        util.setLayersVisibility(map, "stops", true);
         fetch(
             `${API_BASE}/stops?min_lon=${b.getWest()}&min_lat=${b.getNorth()}&max_lon=${b.getEast()}&max_lat=${b.getSouth()}`,
         ).then(async (result) => {
             let stops = await result.json();
-            console.log(stops)
 
             if (!map.getSource("stops")) {
 
@@ -174,10 +145,10 @@ map.on('moveend', () => {
                             .setHTML(`
                                     ${next_busses.map(bus =>
                                 `<p class="${bus.data.schedule_relation == "SKIPPED" ? "bus-skipped" : ""}">
-                                            <span class="${getDelayClasses(bus.data.real_time, bus.data.departure_delay)}" >
-                                                ${formatTime(bus.data.departure_time)}
+                                            <span class="${util.getDelayClasses(bus.data.real_time, bus.data.departure_delay)}" >
+                                                ${util.formatTime(bus.data.departure_time)}
                                             </span>
-                                            ${bus.data.departure_delay != 0 ? `<span>${formatDelay(bus.data.departure_delay)}</span>` : ``}
+                                            ${bus.data.departure_delay != 0 ? `<span>${util.formatDelay(bus.data.departure_delay)}</span>` : ``}
                                             <span style="background-color: #${bus.data.route_color}; color: black;" class="route-name">
                                             ${bus.data.route_short_name}
                                         </span> - ${bus.data.trip_headsign} - ${bus.data.trip_last_stop_name}</p>`
@@ -207,8 +178,8 @@ map.on('moveend', () => {
 
         })
     } else if (currentDisplay === "vehicles") {
-        setLayersVisibility("vehicles", true);
-        setLayersVisibility("stops", false);
+        util.setLayersVisibility(map, "vehicles", true);
+        util.setLayersVisibility(map, "stops", false);
         fetch(
             `${API_BASE}/vehicles?min_lon=${b.getWest()}&min_lat=${b.getNorth()}&max_lon=${b.getEast()}&max_lat=${b.getSouth()}`,
         ).then(async (result) => {
@@ -306,7 +277,7 @@ map.on('moveend', () => {
 
                     const popup_html = `<ul>${next_stops.map(st => {
                         return `<li class="${st.schedule_relationship == "SKIPPED" ? "bus-skipped" : ""}">
-                                    <span class="${getDelayClasses(st.real_time, st.departure_delay)}">${formatTime(st.arrival_time)} -> ${formatTime(st.departure_time)} ${formatDelay(st.departure_delay)}</span>
+                                    <span class="${util.getDelayClasses(st.real_time, st.departure_delay)}">${util.formatTime(st.arrival_time)} -> ${util.formatTime(st.departure_time)} ${util.formatDelay(st.departure_delay)}</span>
                                     ${st.stop_info.name}${!!st.stop_info.desc ? ` (${st.stop_info.desc})` : ""}
                                 </li>`
                     }).join('')}</ul>`;
@@ -319,11 +290,11 @@ map.on('moveend', () => {
                     const shape = await shape_json.json();
 
                     popup.on("close", () => {
-                        setLayersVisibility("shapes", false)
+                        util.setLayersVisibility(map, "shapes", false)
                     })
                     if (map.getSource("route-shape")) {
                         map.getSource('route-shape').setData(shape);
-                        setLayersVisibility("shapes", true)
+                        util.setLayersVisibility(map, "shapes", true)
                     } else {
                         map.addSource('route-shape', {
                             'type': 'geojson',
@@ -392,34 +363,6 @@ map.on('mouseleave', 'stops-clusters', () => {
     map.getCanvas().style.cursor = '';
 })
 
-function initWebSockets() {
-    ws = new WebSocket(`${WS_BASE}/ws/vehicles`);
 
-    ws.onmessage = (ev) => {
-        const geojson = JSON.parse(ev.data);
-        map.getSource("vehicles")?.setData(geojson);
-    }
 
-    ws.onclose = () => {
-        // Réessayer de se connecter
-        setTimeout(initWebSockets, 3000);
-    }
-}
 
-function formatDelay(seconds) {
-    const sign = seconds > 0 ? "+" : "";
-    const minutes = Math.floor(seconds / 60);
-
-    return `${sign}${minutes} min.`
-}
-
-function formatTime(seconds) {
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-
-    return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`
-}
-
-function getDelayClasses(real_time, departure_delay) {
-    return real_time ? departure_delay != 0 ? "bus-not-on-time" : "bus-on-time" : "bus-no-rt";
-}

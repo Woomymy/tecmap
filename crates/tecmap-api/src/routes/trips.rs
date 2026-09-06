@@ -4,12 +4,12 @@ use actix_web::{HttpResponse, Responder, get, web};
 use diesel::{prelude::*, sql_types::Text};
 use redis::AsyncCommands;
 use serde::{Deserialize, Serialize};
+use tecmap_common::DbPool;
 use tecmap_db::{
     models::{Stop, StopTime},
     schema::{stop_times, stops},
 };
 use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
-use tecmap_common::DbPool;
 
 use crate::errors::ApiError;
 

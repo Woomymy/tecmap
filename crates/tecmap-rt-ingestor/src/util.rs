@@ -17,7 +17,6 @@ pub async fn get_route_color_and_short_name(
         .hgetall::<_, TripPointData>(RedisKey::StaticRoutePoint(route_id))
         .await
     {
-
         return result;
     }
 
@@ -28,13 +27,12 @@ pub async fn get_route_color_and_short_name(
     {
         Ok(data) => {
             let keys = TripPointData::new(data.1, data.0);
+            let cache_key = RedisKey::StaticRoutePoint(route_id);
+            let mut pipe = redis::pipe();
+            pipe.hset_multiple(&cache_key, &keys.to_redis_pairs())
+                .expire(&cache_key, 24 * 60 * 60);
 
-            let _ = rd_connection
-                .hset_multiple::<_, _, _, ()>(
-                    RedisKey::StaticRoutePoint(route_id),
-                    &keys.to_redis_pairs(),
-                )
-                .await;
+            let _ = pipe.query_async::<()>(rd_connection).await;
 
             keys
         }

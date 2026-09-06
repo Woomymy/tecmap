@@ -4,6 +4,7 @@ use diesel::{prelude::*, sql_types::Double};
 use redis::aio::ConnectionManager;
 use serde::Deserialize;
 use serde_json::json;
+use tecmap_common::DbPool;
 use tecmap_db::{
     functions::get_next_busses_at_stop::{NextBussesAtStopData, get_next_busses_at_stop},
     models::{Stop, StopLine, StopSummary},
@@ -11,7 +12,6 @@ use tecmap_db::{
     view_schema::stop_lines,
 };
 use tecmap_rt_ingestor::model::StopTimeUpdateDto;
-use tecmap_common::DbPool;
 
 use crate::{
     errors::ApiError,

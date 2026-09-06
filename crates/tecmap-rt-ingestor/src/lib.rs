@@ -3,7 +3,10 @@ use std::time::Duration;
 use chrono::Local;
 use prost::Message;
 use redis::{AsyncCommands, RedisError, aio::ConnectionManager, geo::Coord};
-use tecmap_common::{DbPool, proto::{FeedMessage, vehicle_position::VehicleStopStatus}};
+use tecmap_common::{
+    DbPool,
+    proto::{FeedMessage, vehicle_position::VehicleStopStatus},
+};
 use tokio::sync::broadcast::Sender;
 use tracing::error;
 

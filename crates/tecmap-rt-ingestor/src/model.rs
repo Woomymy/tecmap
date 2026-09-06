@@ -79,14 +79,13 @@ impl FromRedisValue for TripPointData {
     fn from_redis_value(v: redis::Value) -> Result<Self, redis::ParsingError> {
         let mut pairs: HashMap<String, String> = FromRedisValue::from_redis_value(v)?;
 
-        if let (Some(color), Some(short_name))
-            = (pairs.remove("color"), pairs.remove("short_name")) {
-            Ok(TripPointData {
-                color,
-                short_name,
-            })
+        if let (Some(color), Some(short_name)) = (pairs.remove("color"), pairs.remove("short_name"))
+        {
+            Ok(TripPointData { color, short_name })
         } else {
-            Err(redis::ParsingError::from("Fields `color` and `short_name` missing"))
+            Err(redis::ParsingError::from(
+                "Fields `color` and `short_name` missing",
+            ))
         }
     }
 }

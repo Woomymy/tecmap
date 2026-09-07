@@ -82,16 +82,19 @@ async fn get_stops_by_trip_id(
             // Schedule relationship should not be propagataed
             let mut schedule_relationship = String::from("SCHEDULED");
             if let Some(data) = trip_time_updates.get(&stop_time.stop_sequence) {
-                departure_delay = data.departure_delay;
-                arrival_delay = data.arrival_delay;
-                is_realtime = true;
                 schedule_relationship = data.schedule_relationship.clone();
+                if schedule_relationship != "SKIPPED" {
+                    departure_delay = data.departure_delay;
+                    arrival_delay = data.arrival_delay;
+                }
+                is_realtime = true;
             }
+
             let st = StopTime {
-                arrival_time: stop_time.arrival_time + arrival_delay,
-                departure_time: stop_time.departure_time + departure_delay,
-                ..stop_time.clone()
-            };
+                    arrival_time: stop_time.arrival_time + arrival_delay,
+                    departure_time: stop_time.departure_time + departure_delay,
+                    ..stop_time.clone()
+                };
 
             RealtimeStopDto {
                 stop_time: st,

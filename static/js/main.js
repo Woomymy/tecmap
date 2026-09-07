@@ -116,7 +116,8 @@ window.map = new maplibregl.Map({
                     'icon-image': 'arrow',
                     'icon-allow-overlap': true,
                     "icon-rotate": ["get", "bearing"],
-                    "icon-size": 0.9
+                    "icon-size": 0.9,
+                    'icon-rotation-alignment': 'map',
                 },
                 paint: {
                     "icon-color": "#000",
@@ -131,7 +132,8 @@ window.map = new maplibregl.Map({
                     'icon-image': 'arrow',
                     'icon-allow-overlap': true,
                     "icon-rotate": ["get", "bearing"],
-                    "icon-size": 0.8
+                    "icon-size": 0.8,
+                    'icon-rotation-alignment': 'map',
                 },
                 paint: {
                     "icon-color": ["concat", "#", ["get", "route_color"]],

@@ -83,7 +83,7 @@ async fn get_stops_by_trip_id(
             let mut schedule_relationship = String::from("SCHEDULED");
             if let Some(data) = trip_time_updates.get(&stop_time.stop_sequence) {
                 schedule_relationship = data.schedule_relationship.clone();
-                if schedule_relationship != "SKIPPED" {
+                if schedule_relationship != "SKIPPED" && schedule_relationship != "NO_DATA" {
                     departure_delay = data.departure_delay;
                     arrival_delay = data.arrival_delay;
                 }

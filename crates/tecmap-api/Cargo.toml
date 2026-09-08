@@ -1,5 +1,6 @@
 [package]
 name = "tecmap-api"
+description = "API for real-time and static tec busses"
 version = "0.1.0"
 edition = "2024"
 
@@ -22,3 +23,6 @@ tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 tracing-actix-web = "0.7.22"
 tracing.workspace = true
 futures-util.workspace = true
+utoipa.workspace = true
+utoipa-swagger-ui = { version = "9.0.2", features = ["actix-web"] }
+utoipa-actix-web = "0.1.2"

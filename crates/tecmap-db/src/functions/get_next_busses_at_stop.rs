@@ -6,39 +6,66 @@ use diesel::{
     sql_types::{Integer, Text, Timestamp},
 };
 use serde::Serialize;
+use utoipa::ToSchema;
 
-#[derive(QueryableByName, Serialize, Clone, Debug)]
+#[derive(QueryableByName, Serialize, Clone, Debug, ToSchema)]
 #[diesel(check_for_backend(Pg))]
 pub struct NextBussesAtStopResponse {
+    /// The GTFS trip id
+    #[schema(example = "56028209-C2026-choi-Sem-N-3-12")]
     #[diesel(sql_type = Text)]
     pub trip_id: String,
+    /// Trip headsign (usually direction)
+    #[schema(example = "Charleroi")]
     #[diesel(sql_type = Text)]
     pub trip_headsign: String,
+    /// The name of the last stop of the trip
+    #[schema(example = "CHARLEROI Parc (M)")]
     #[diesel(sql_type = Text)]
     pub trip_last_stop_name: String,
+    /// Arrival time in seconds after midnight
+    #[schema(example = 3600)]
     #[diesel(sql_type = Integer)]
     pub arrival_time: i32,
+    /// Departure time in seconds after midnight
+    #[schema(example = 3600)]
     #[diesel(sql_type = Integer)]
     pub departure_time: i32,
+    /// The GTFS stop sequence
+    #[schema(example = 2)]
     #[diesel(sql_type = Integer)]
     pub stop_sequence: i32,
+    /// The GTFS route id
+    #[schema(example = "0086-21633")]
     #[diesel(sql_type = Text)]
     pub route_id: String,
+    /// The route short name
+    #[schema(example = "365a")]
     #[diesel(sql_type = Text)]
     pub route_short_name: String,
+    /// The route color
+    #[schema(example = "ff00ff")]
     #[diesel(sql_type = Text)]
     pub route_color: String,
+    /// The arrival delay (if any)
+    #[schema(example = 360)]
     #[diesel(sql_type = Integer)]
     pub arrival_delay: i32,
+    /// The departure delay (if any)
+    #[schema(example = 0)]
     #[diesel(sql_type = Integer)]
     pub departure_delay: i32,
+    /// The GTFS schedule relationship
     #[diesel(sql_type = Text)]
     pub schedule_relation: String,
 }
 
-#[derive(Serialize, Clone, Debug)]
+/// Informations about the next busses passing at a stop
+#[derive(Serialize, Clone, Debug, ToSchema)]
 pub struct NextBussesAtStopData {
+    /// True if the response data is from real time sources
     pub real_time: bool,
+    /// List of all stops of the trip
     pub data: NextBussesAtStopResponse,
 }
 

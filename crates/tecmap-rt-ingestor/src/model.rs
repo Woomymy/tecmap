@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize)]
 pub struct VehicleDto {
     pub vehicle_id: String,
-    pub pos_lat: f32,
-    pub pos_lon: f32,
+    pub pos_lat: f64,
+    pub pos_lon: f64,
     pub speed: f32,
     pub bearing: f32,
     pub next_stop_id: Option<String>,

@@ -2,7 +2,14 @@ use actix_web::{
     HttpResponse, ResponseError,
     http::{StatusCode, header::ContentType},
 };
-use serde_json::json;
+use serde::Serialize;
+use utoipa::ToSchema;
+
+#[derive(ToSchema, Serialize)]
+pub struct ApiErrorResponse {
+    error: bool,
+    message: String
+}
 
 #[derive(thiserror::Error, Debug)]
 pub enum ApiError {
@@ -34,10 +41,10 @@ impl ResponseError for ApiError {
 
         HttpResponse::build(self.status_code())
             .insert_header(ContentType::html())
-            .json(json!({
-                "error": true,
-                "message": message
-            }))
+            .json(ApiErrorResponse {
+                error: true,
+                message
+            })
     }
 
     fn status_code(&self) -> actix_web::http::StatusCode {

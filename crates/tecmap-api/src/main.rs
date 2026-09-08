@@ -7,6 +7,16 @@ use tecmap_rt_ingestor::{enums::IngestorMessage, start_gtfs_rt_ingestor_worker};
 use tokio::sync::broadcast;
 use tracing::info;
 use tracing_actix_web::TracingLogger;
+use utoipa::OpenApi;
+use utoipa_actix_web::AppExt;
+use utoipa_swagger_ui::SwaggerUi;
+
+#[derive(OpenApi)]
+#[openapi(info(
+    title = "TECMap API",
+    description = "Hello"
+))]
+struct Api;
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -61,17 +71,23 @@ async fn main() -> std::io::Result<()> {
         App::new()
             .wrap(cors)
             .wrap(TracingLogger::default())
+            .into_utoipa_app()
+            .openapi(Api::openapi())
             .app_data(web::Data::new(pool.clone()))
             .app_data(web::Data::new(redis_cm.clone()))
             .app_data(web::Data::new(tx.clone()))
             .service(
-                web::scope("/api")
+                utoipa_actix_web::scope("/api/v1")
                     .configure(routes::base::config)
                     .configure(routes::stops::config)
                     .configure(routes::vehicles::config)
                     .configure(routes::trips::config)
-                    .service(ws::websocket),
+                    .service(ws::vehicles_positions_websocket),
             )
+            .openapi_service(|api| {
+                SwaggerUi::new("/swagger-ui/{_:.*}").url("/api-doc/openapi.json", api)
+            })
+            .into_app()
             .service(Files::new("/", &static_path).index_file("index.html"))
     })
     .bind(("0.0.0.0", 8080))?

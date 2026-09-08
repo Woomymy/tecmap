@@ -2,7 +2,7 @@ use actix_web::{HttpResponse, Responder, get, web};
 use chrono::Local;
 use diesel::{prelude::*, sql_types::Double};
 use redis::aio::ConnectionManager;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tecmap_common::DbPool;
 use tecmap_db::{
@@ -12,27 +12,41 @@ use tecmap_db::{
     view_schema::stop_lines,
 };
 use tecmap_rt_ingestor::model::StopTimeUpdateDto;
+use utoipa::{IntoParams, ToSchema};
+use utoipa_actix_web::{scope, service_config::ServiceConfig};
 
 use crate::{
-    errors::ApiError,
-    model::{stop::StopsDetailsResponse, viewbox::Viewbox},
+    errors::{ApiError, ApiErrorResponse}, model::{
+        geojson::{GeoJsonFeature, GeoJsonFeatureCollection, PointGeoJsonFeature, PointGeoJsonFeatureCollection, PointGeometry}, stop::{StopPointProperties, StopsDetailsResponse}, viewbox::Viewbox,
+    },
 };
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
 pub struct StopQuery {
+    /// GTFS ID of the stop
+    #[param(example = "H1ms290a")]
     pub stop_id: String,
 }
 
-pub fn config(cfg: &mut web::ServiceConfig) {
+pub fn config(cfg: &mut ServiceConfig) {
     cfg.service(
-        web::scope("/stops")
+        scope::scope("/stops")
             .service(get_stops_count)
-            .service(get_stops_geojson)
+            .service(get_stops_in_viewbox)
             .service(get_stop_details)
             .service(get_next_busses),
     );
 }
 
+/// Get the next busses passing at a stop
+#[utoipa::path(
+    params(StopQuery),
+    responses(
+        (status = 200, description = "The list of next busses", body = Vec<NextBussesAtStopData>),
+        (status = 500, description = "Internal error occurred", body = ApiErrorResponse)
+    ),
+    tag = "Stops"
+)]
 #[get("/next_busses")]
 async fn get_next_busses(
     params: web::Query<StopQuery>,
@@ -87,6 +101,16 @@ async fn get_next_busses(
     Ok(HttpResponse::Ok().json(json!(static_next)))
 }
 
+/// Get the detailed information about a stop
+#[utoipa::path(
+    params(StopQuery),
+    responses(
+        (status = 200, description = "Details of the stop", body = Vec<StopsDetailsResponse>),
+        (status = 404, description = "Stop was not found", body = ApiErrorResponse),
+        (status = 500, description = "Internal error occurred", body = ApiErrorResponse)
+    ),
+    tag = "Stops"
+)]
 #[get("/details")]
 async fn get_stop_details(
     params: web::Query<StopQuery>,
@@ -126,6 +150,21 @@ async fn get_stop_details(
     Ok(HttpResponse::Ok().json(json!(details)))
 }
 
+#[derive(Serialize, ToSchema)]
+pub struct StopsCountResponse {
+    /// Number of stops in the database
+    #[schema(example = 42)]
+    count: i64,
+}
+
+/// Get the number of stops in the database
+#[utoipa::path(
+    responses(
+        (status = 200, description = "The stops count", body = StopsCountResponse),
+        (status = 500, description = "An internal error occurred", body = ApiErrorResponse)
+    ),
+    tag = "Stops"
+)]
 #[get("/count")]
 async fn get_stops_count(pool: web::Data<DbPool>) -> actix_web::Result<impl Responder> {
     let count = web::block(move || -> Result<i64, ApiError> {
@@ -137,13 +176,21 @@ async fn get_stops_count(pool: web::Data<DbPool>) -> actix_web::Result<impl Resp
     })
     .await??;
 
-    Ok(HttpResponse::Ok().json(json!({
-        "count": count
-    })))
+    Ok(HttpResponse::Ok().json(StopsCountResponse { count }))
 }
 
+/// Get all the stops in a viewbox
+#[utoipa::path(
+    params(Viewbox),
+    responses(
+        (status = 200, description = "List of the stops in the viewbox", body = PointGeoJsonFeatureCollection<StopPointProperties>),
+        (status = 404, description = "Stop was not found", body = ApiErrorResponse),
+        (status = 500, description = "Internal error occurred", body = ApiErrorResponse)
+    ),
+    tag = "Stops"
+)]
 #[get("")]
-async fn get_stops_geojson(
+async fn get_stops_in_viewbox(
     pool: web::Data<DbPool>,
     params: web::Query<Viewbox>,
 ) -> actix_web::Result<impl Responder> {
@@ -172,24 +219,15 @@ async fn get_stops_geojson(
     .await??;
 
     // GeoJSON points
-    let features: Vec<serde_json::Value> = stops
+    let features: Vec<PointGeoJsonFeature<StopPointProperties>> = stops
         .into_iter()
         .map(|s| {
-            json!({
-                "type": "Feature",
-                "geometry": {
-                    "type": "Point",
-                    "coordinates": [s.lon, s.lat]
-                },
-                "properties": {
-                    "id": s.id
-                }
-            })
+            GeoJsonFeature::from_geom_props(
+                PointGeometry::from((s.lon.unwrap_or(0.0), s.lat.unwrap_or(0.0))),
+                StopPointProperties { id: s.id },
+            )
         })
         .collect();
 
-    Ok(HttpResponse::Ok().json(json!({
-        "type": "FeatureCollection",
-        "features": features
-    })))
+    Ok(HttpResponse::Ok().json(GeoJsonFeatureCollection::from(features)))
 }

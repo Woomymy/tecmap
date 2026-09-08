@@ -1,13 +1,46 @@
 use redis::{AsyncTypedCommands, aio::ConnectionManager};
-use serde_json::json;
+use serde::Serialize;
 use tecmap_rt_ingestor::{enums::RedisKey, model::VehicleDto};
+use utoipa::ToSchema;
 
-use crate::{errors::ApiError, model::viewbox::Viewbox};
+use crate::{
+    errors::ApiError, model::{
+        geojson::{GeoJsonFeature, GeoJsonFeatureCollection, PointGeoJsonFeature, PointGeoJsonFeatureCollection, PointGeometry}, viewbox::Viewbox,
+    },
+};
+
+/// Vehicle Properties
+#[derive(Serialize, ToSchema)]
+pub struct VehiclePointProperties {
+    /// The ID of the vehicle
+    #[schema(example = "7403")]
+    pub id: String,
+    /// Current speed of the vehicle in km/h
+    #[schema(example = 30.0)]
+    pub speed: f32,
+    /// Bearing of the vehicle (orientation from north)
+    #[schema(example = 90.0)]
+    pub bearing: f32,
+    /// True if the vehicle is stopped
+    pub is_stopped: bool,
+    /// The color of the route
+    #[schema(example = "ff00ff")]
+    pub route_color: String,
+    /// The short name of the route
+    #[schema(example = "365a")]
+    pub route_short_name: String,
+    /// The current GTFS trip id the vehicle
+    #[schema(example = "56028209-C2026-choi-Sem-N-3-12")]
+    pub trip_id: String,
+    /// The current stop sequence of the vehicle
+    #[schema(example = 2)]
+    pub next_stop: Option<u32>,
+}
 
 pub async fn fetch_vehicles_in_viewbox(
     connection: &mut ConnectionManager,
     viewbox: &Viewbox,
-) -> Result<serde_json::Value, ApiError> {
+) -> Result<PointGeoJsonFeatureCollection<VehiclePointProperties>, ApiError> {
     let Viewbox {
         min_lat,
         max_lat,
@@ -43,7 +76,7 @@ pub async fn fetch_vehicles_in_viewbox(
         .map_err(ApiError::RedisError)?;
 
     if trips.is_empty() {
-        return Ok(json!([]));
+        return Ok(GeoJsonFeatureCollection::from(vec!()));
     }
 
     let raw_vehicles: Vec<Option<String>> = connection
@@ -63,31 +96,24 @@ pub async fn fetch_vehicles_in_viewbox(
         .collect::<Result<_, _>>()
         .map_err(ApiError::SerdeError)?;
 
-    let features: Vec<serde_json::Value> = vehicles
+    let features: Vec<PointGeoJsonFeature<VehiclePointProperties>> = vehicles
         .into_iter()
         .map(|v| {
-            json!({
-                "type": "Feature",
-                "geometry": {
-                    "type": "Point",
-                    "coordinates": [v.pos_lon, v.pos_lat]
+            GeoJsonFeature::from_geom_props(
+                PointGeometry::from((v.pos_lon, v.pos_lat)),
+                VehiclePointProperties {
+                    id: v.vehicle_id,
+                    speed: v.speed,
+                    bearing: v.bearing,
+                    is_stopped: v.is_stopped,
+                    route_color: v.route_color,
+                    route_short_name: v.route_short_name,
+                    trip_id: v.trip_id,
+                    next_stop: v.next_stop_sequence,
                 },
-                "properties": {
-                    "id": v.vehicle_id,
-                    "speed": v.speed,
-                    "bearing": v.bearing,
-                    "is_stopped": v.is_stopped,
-                    "route_color": v.route_color,
-                    "route_short_name": v.route_short_name,
-                    "trip_id": v.trip_id,
-                    "next_stop": v.next_stop_sequence
-                }
-            })
+            )
         })
         .collect();
 
-    Ok(json!({
-        "type": "FeatureCollection",
-        "features": features
-    }))
+    Ok(PointGeoJsonFeatureCollection::from(features))
 }

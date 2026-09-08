@@ -10,33 +10,54 @@ use tecmap_db::{
     schema::{stop_times, stops},
 };
 use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
+use utoipa::{IntoParams, ToSchema};
+use utoipa_actix_web::{scope, service_config::ServiceConfig};
 
-use crate::errors::ApiError;
+use crate::{errors::{ApiError, ApiErrorResponse}, model::geojson::LineStringGeoJsonFeatureCollection};
 
-#[derive(Deserialize)]
+#[derive(Deserialize, IntoParams)]
 pub struct TripQuery {
+    /// The id of the trip
+    #[param(example = "56028209-C2026-choi-Sem-N-3-12")]
     pub trip_id: String,
 }
 
-pub fn config(cfg: &mut web::ServiceConfig) {
+pub fn config(cfg: &mut ServiceConfig) {
     cfg.service(
-        web::scope("/trips")
-            .service(get_geojson_by_trip_id)
+        scope::scope("/trips")
+            .service(get_trip_shape)
             .service(get_stops_by_trip_id),
     );
 }
 
-#[derive(Serialize)]
+// Informations about a trip stop
+#[derive(Serialize, ToSchema)]
 pub struct RealtimeStopDto {
+    /// Informations about the stop
     pub stop_info: Stop,
     #[serde(flatten)]
     pub stop_time: StopTime,
+    /// The arrival delay (if applicable)
+    #[schema(example = 360)]
     pub arrival_delay: i32,
+    /// The arrival delay (if applicable)
+    #[schema(example = 0)]
     pub departure_delay: i32,
+    /// True if the data comes from a realtime source
     pub real_time: bool,
+    /// The GTFS schedule relationship (from the GTFS-RT feed)
     pub schedule_relationship: String,
 }
 
+/// Get all stops for a specified trip id
+#[utoipa::path(
+    params(TripQuery),
+    responses(
+        (status = 200, description = "The list of stops", body = Vec<RealtimeStopDto>),
+        (status = 500, description = "An internal error occurred", body = ApiErrorResponse)
+    ),
+    tag = "Trips"
+)]
 #[get("/stops")]
 async fn get_stops_by_trip_id(
     params: web::Query<TripQuery>,
@@ -116,8 +137,28 @@ pub struct ShapeGeomResult {
     pub geom_str: String,
 }
 
+/// Properties (color, id) of a GTFS shape
+#[derive(Serialize, ToSchema)]
+pub struct ShapeProperties {
+    /// The GTFS id of the shape
+    #[schema(example = "L00340014")]
+    pub id: String,
+    /// The color of the shape (from route color)
+    #[schema(example = "ff00ff")]
+    pub route_color: String
+}
+
+/// Gets the shape for a trip
+#[utoipa::path(
+    params(TripQuery),
+    responses(
+        (status = 200, description = "The GeoJSOn of the shape", body = LineStringGeoJsonFeatureCollection<ShapeProperties>),
+        (status = 500, description = "An unexpected error occurred", body = ApiErrorResponse)
+    ),
+    tag = "Trips"
+)]
 #[get("/shape")]
-async fn get_geojson_by_trip_id(
+async fn get_trip_shape(
     params: web::Query<TripQuery>,
     pool: web::Data<DbPool>,
 ) -> actix_web::Result<impl Responder> {

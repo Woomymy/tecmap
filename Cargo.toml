@@ -20,6 +20,7 @@ prost = "0.14"
 prost-types = "0.14"
 prost-build = "0.14.4"
 redis = { version = "1", features = ["tokio-comp", "connection-manager", "json"] }
+utoipa = { version = "5.5.0", features = ["actix_extras"] }
 tokio = { version = "1.53.1", features = ["full"]}
 tecmap-common = { path = "crates/tecmap-common" }
 tecmap-db = { path = "crates/tecmap-db" }

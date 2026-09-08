@@ -5,6 +5,7 @@ use diesel::{
     pg::Pg,
 };
 use serde::Serialize;
+use utoipa::ToSchema;
 
 use crate::models::Trip;
 use crate::schema::stop_times;
@@ -19,6 +20,7 @@ use crate::schema::stop_times;
     Identifiable,
     Associations,
     Selectable,
+    ToSchema,
 )]
 #[diesel(
     table_name = stop_times,
@@ -27,11 +29,25 @@ use crate::schema::stop_times;
     primary_key(trip_id, stop_sequence)
 )]
 pub struct StopTime {
+    #[serde(skip)]
+    #[schema(ignore)]
     pub trip_id: String,
+    /// Arrival time in seconds after midnight
+    #[schema(example = 3600)]
     pub arrival_time: i32,
+    /// Departure time in seconds after midnight
+    #[schema(example = 3600)]
     pub departure_time: i32,
+    /// The GTFS stop id
+    #[schema(example = "H1ms290a")]
     pub stop_id: String,
+    /// The stop_sequence of the stop in the trip
+    #[schema(example = 2)]
     pub stop_sequence: i32,
+    /// The GTFS PickupType for the stop
+    #[schema(example = 0)]
     pub pickup_type: i16,
+    /// The GTFS DropOffType for the stop
+    #[schema(example = 0)]
     pub drop_off_type: i16,
 }

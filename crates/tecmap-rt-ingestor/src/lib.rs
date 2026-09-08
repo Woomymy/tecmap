@@ -86,8 +86,8 @@ pub async fn start_gtfs_rt_ingestor_worker(
                     let vehicle = VehicleDto {
                         trip_id: v_trip.trip_id().to_string(),
                         vehicle_id: v_desc.id().to_string(),
-                        pos_lat: v_pos.latitude,
-                        pos_lon: v_pos.longitude,
+                        pos_lat: v_pos.latitude as f64,
+                        pos_lon: v_pos.longitude as f64,
                         speed: v_pos.speed(),
                         bearing: v_pos.bearing(),
                         next_stop_id: vehicle.stop_id,

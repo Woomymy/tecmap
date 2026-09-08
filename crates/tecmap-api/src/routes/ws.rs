@@ -6,8 +6,24 @@ use tokio::sync::broadcast::Sender;
 
 use crate::model::{vehicles::fetch_vehicles_in_viewbox, viewbox::Viewbox};
 
+/// Weboscket sending real time vehicle positions updates
+#[utoipa::path(
+    responses(
+        (status = 101, description = r#"
+Successfully established WS connection.
+
+Server -> Client Messages: PointGeoJsonFeatureCollection<VehiclePointProperties> (see [/vehicles](#/default/at) for more information
+Client -> Server Messages:
+
+- Viewbox updates (viewbox) JSON:
+    - `{ min_lon: f64, min_lat: f64, max_lon: f64, max_lat: f64 }`
+    - Example: `{ "min_lon": 0.0, "min_lat": 0.0, "max_lon": 1.0, "max_lat": 1.0 }`
+        "#)
+    ),
+    tag = "Vehicles"
+)]
 #[get("/ws/vehicles")]
-pub async fn websocket(
+pub async fn vehicles_positions_websocket(
     redis: web::Data<redis::aio::ConnectionManager>,
     msg_tx: web::Data<Sender<IngestorMessage>>,
     req: HttpRequest,

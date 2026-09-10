@@ -13,7 +13,10 @@ use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
 use utoipa::{IntoParams, ToSchema};
 use utoipa_actix_web::{scope, service_config::ServiceConfig};
 
-use crate::{errors::{ApiError, ApiErrorResponse}, model::geojson::LineStringGeoJsonFeatureCollection};
+use crate::{
+    errors::{ApiError, ApiErrorResponse},
+    model::geojson::LineStringGeoJsonFeatureCollection,
+};
 
 #[derive(Deserialize, IntoParams)]
 pub struct TripQuery {
@@ -112,10 +115,10 @@ async fn get_stops_by_trip_id(
             }
 
             let st = StopTime {
-                    arrival_time: stop_time.arrival_time + arrival_delay,
-                    departure_time: stop_time.departure_time + departure_delay,
-                    ..stop_time.clone()
-                };
+                arrival_time: stop_time.arrival_time + arrival_delay,
+                departure_time: stop_time.departure_time + departure_delay,
+                ..stop_time.clone()
+            };
 
             RealtimeStopDto {
                 stop_time: st,
@@ -145,7 +148,7 @@ pub struct ShapeProperties {
     pub id: String,
     /// The color of the shape (from route color)
     #[schema(example = "ff00ff")]
-    pub route_color: String
+    pub route_color: String,
 }
 
 /// Gets the shape for a trip

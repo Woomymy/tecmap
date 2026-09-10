@@ -8,14 +8,14 @@ pub struct PointGeometry {
     pub r#type: &'static str,
     /// [Longitute, Latitude]
     #[schema(example = json!([5.3, 50.1]))]
-    pub coordinates: (f64, f64)
+    pub coordinates: (f64, f64),
 }
 
 impl From<(f64, f64)> for PointGeometry {
     fn from(coordinates: (f64, f64)) -> Self {
         Self {
             r#type: "Point",
-            coordinates
+            coordinates,
         }
     }
 }
@@ -27,14 +27,14 @@ pub struct LineStringGeometry {
     pub r#type: &'static str,
     /// [Longitude, Latitude]
     #[schema(example = json!([[5.3, 50.1], [5.300001, 50.10001]]))]
-    pub coordinates: Vec<(f64, f64)>
+    pub coordinates: Vec<(f64, f64)>,
 }
 
 impl From<Vec<(f64, f64)>> for LineStringGeometry {
     fn from(coordinates: Vec<(f64, f64)>) -> Self {
         Self {
             r#type: "Point",
-            coordinates
+            coordinates,
         }
     }
 }
@@ -45,7 +45,7 @@ pub struct GeoJsonFeature<P, G> {
     #[schema(example = "Feature")]
     pub r#type: &'static str,
     pub geometry: G,
-    pub properties: P
+    pub properties: P,
 }
 
 impl<P, G> GeoJsonFeature<P, G> {
@@ -53,7 +53,7 @@ impl<P, G> GeoJsonFeature<P, G> {
         Self {
             r#type: "Feature",
             geometry: geom,
-            properties
+            properties,
         }
     }
 }
@@ -66,14 +66,14 @@ pub type LineStringGeoJsonFeature<P> = GeoJsonFeature<P, LineStringGeometry>;
 pub struct GeoJsonFeatureCollection<P, G> {
     #[schema(example = "FeatureCollection")]
     pub r#type: &'static str,
-    pub features: Vec<GeoJsonFeature<P, G>>
+    pub features: Vec<GeoJsonFeature<P, G>>,
 }
 
 impl<P, G> From<Vec<GeoJsonFeature<P, G>>> for GeoJsonFeatureCollection<P, G> {
     fn from(features: Vec<GeoJsonFeature<P, G>>) -> Self {
         Self {
             r#type: "FeatureCollection",
-            features
+            features,
         }
     }
 }

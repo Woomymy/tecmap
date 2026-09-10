@@ -4,8 +4,13 @@ use tecmap_rt_ingestor::{enums::RedisKey, model::VehicleDto};
 use utoipa::ToSchema;
 
 use crate::{
-    errors::ApiError, model::{
-        geojson::{GeoJsonFeature, GeoJsonFeatureCollection, PointGeoJsonFeature, PointGeoJsonFeatureCollection, PointGeometry}, viewbox::Viewbox,
+    errors::ApiError,
+    model::{
+        geojson::{
+            GeoJsonFeature, GeoJsonFeatureCollection, PointGeoJsonFeature,
+            PointGeoJsonFeatureCollection, PointGeometry,
+        },
+        viewbox::Viewbox,
     },
 };
 
@@ -76,7 +81,7 @@ pub async fn fetch_vehicles_in_viewbox(
         .map_err(ApiError::RedisError)?;
 
     if trips.is_empty() {
-        return Ok(GeoJsonFeatureCollection::from(vec!()));
+        return Ok(GeoJsonFeatureCollection::from(vec![]));
     }
 
     let raw_vehicles: Vec<Option<String>> = connection

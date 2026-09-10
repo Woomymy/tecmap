@@ -88,3 +88,32 @@ pub fn get_next_busses_at_stop(
         Err(e) => Err(e)
     }
 }
+
+pub fn get_busses_at_between(
+    connection: &mut PgConnection,
+    target_stop_id: &str,
+    target_ts: NaiveDateTime,
+    start_ts: i32,
+    end_ts: i32,
+) -> Result<Vec<NextBussesAtStopData>, diesel::result::Error> {
+    match diesel::sql_query(
+        "
+        SELECT *, 0 as arrival_delay, 0 as departure_delay, 'SCHEDULED' as schedule_relation
+        FROM get_busses_at_between($1, $2, $3, $4);",
+    )
+    .bind::<Text, _>(target_stop_id)
+    .bind::<Timestamp, _>(target_ts)
+    .bind::<Integer, _>(start_ts)
+    .bind::<Integer, _>(end_ts)
+    .load::<NextBussesAtStopResponse>(connection)
+    {
+        Ok(r) => Ok(r
+            .iter()
+            .map(|d| NextBussesAtStopData {
+                real_time: false,
+                data: d.clone(),
+            })
+            .collect()),
+        Err(e) => Err(e),
+    }
+}

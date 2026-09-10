@@ -8,7 +8,7 @@ use utoipa::ToSchema;
 #[derive(ToSchema, Serialize)]
 pub struct ApiErrorResponse {
     error: bool,
-    message: String
+    message: String,
 }
 
 #[derive(thiserror::Error, Debug)]
@@ -43,7 +43,7 @@ impl ResponseError for ApiError {
             .insert_header(ContentType::html())
             .json(ApiErrorResponse {
                 error: true,
-                message
+                message,
             })
     }
 

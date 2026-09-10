@@ -16,6 +16,7 @@ pub enum IngestorMessage {
 }
 
 pub enum RedisKey<'a> {
+    RtTopDelay,
     RtStopTimesUpdates(&'a str),
     RtTripUpdates(&'a str),
     RtTripVehicle(&'a str),
@@ -30,6 +31,7 @@ pub enum RedisKey<'a> {
 impl<'a> fmt::Display for RedisKey<'a> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match *self {
+            RedisKey::RtTopDelay => write!(f, "rt:top_delay"),
             RedisKey::RtStopTimesUpdates(trip_id) => write!(f, "rt:stop_times_updates:{}", trip_id),
             RedisKey::RtTripUpdates(trip_id) => write!(f, "rt:trip_updates:{}", trip_id),
             RedisKey::RtTripVehicle(trip_id) => write!(f, "rt:trip_vehicles:{}", trip_id),

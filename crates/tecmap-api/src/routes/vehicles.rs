@@ -2,7 +2,12 @@ use actix_web::{HttpResponse, Responder, get, web};
 use utoipa_actix_web::{scope, service_config::ServiceConfig};
 
 use crate::{
-    errors::{ApiError, ApiErrorResponse}, model::{geojson::PointGeoJsonFeatureCollection, vehicles::{VehiclePointProperties, fetch_vehicles_in_viewbox}, viewbox::Viewbox},
+    errors::{ApiError, ApiErrorResponse},
+    model::{
+        geojson::PointGeoJsonFeatureCollection,
+        vehicles::{VehiclePointProperties, fetch_vehicles_in_viewbox},
+        viewbox::Viewbox,
+    },
 };
 
 pub fn config(cfg: &mut ServiceConfig) {

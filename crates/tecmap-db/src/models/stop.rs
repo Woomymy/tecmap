@@ -12,8 +12,15 @@ use crate::schema::stops;
 
 /// Details of a stop
 #[derive(
-    Debug, Clone, Insertable, Queryable, QueryableByName, Selectable, Serialize, Identifiable,
-    ToSchema
+    Debug,
+    Clone,
+    Insertable,
+    Queryable,
+    QueryableByName,
+    Selectable,
+    Serialize,
+    Identifiable,
+    ToSchema,
 )]
 #[diesel(
     table_name = stops,

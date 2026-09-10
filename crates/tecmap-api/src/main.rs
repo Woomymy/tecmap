@@ -12,10 +12,7 @@ use utoipa_actix_web::AppExt;
 use utoipa_swagger_ui::SwaggerUi;
 
 #[derive(OpenApi)]
-#[openapi(info(
-    title = "TECMap API",
-    description = "Hello"
-))]
+#[openapi(info(title = "TECMap API", description = "Hello"))]
 struct Api;
 
 #[actix_web::main]

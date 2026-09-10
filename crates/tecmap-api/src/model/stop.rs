@@ -15,5 +15,5 @@ pub struct StopsDetailsResponse {
 pub struct StopPointProperties {
     /// The GTFS id of the stop
     #[schema(example = "H1ms290a")]
-    pub id: String
+    pub id: String,
 }

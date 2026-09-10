@@ -1,23 +1,29 @@
 use actix_web::{HttpResponse, Responder, get, web};
-use chrono::Local;
+use chrono::{Local, Timelike};
 use diesel::{prelude::*, sql_types::Double};
-use redis::aio::ConnectionManager;
+use redis::{AsyncCommands, aio::ConnectionManager};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tecmap_common::DbPool;
 use tecmap_db::{
-    functions::get_next_busses_at_stop::{NextBussesAtStopData, get_next_busses_at_stop},
+    functions::get_next_busses_at_stop::{NextBussesAtStopData, get_busses_at_between},
     models::{Stop, StopLine, StopSummary},
     schema::stops,
     view_schema::stop_lines,
 };
-use tecmap_rt_ingestor::model::StopTimeUpdateDto;
+use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
 use utoipa::{IntoParams, ToSchema};
 use utoipa_actix_web::{scope, service_config::ServiceConfig};
 
 use crate::{
-    errors::{ApiError, ApiErrorResponse}, model::{
-        geojson::{GeoJsonFeature, GeoJsonFeatureCollection, PointGeoJsonFeature, PointGeoJsonFeatureCollection, PointGeometry}, stop::{StopPointProperties, StopsDetailsResponse}, viewbox::Viewbox,
+    errors::{ApiError, ApiErrorResponse},
+    model::{
+        geojson::{
+            GeoJsonFeature, GeoJsonFeatureCollection, PointGeoJsonFeature,
+            PointGeoJsonFeatureCollection, PointGeometry,
+        },
+        stop::{StopPointProperties, StopsDetailsResponse},
+        viewbox::Viewbox,
     },
 };
 
@@ -53,10 +59,33 @@ async fn get_next_busses(
     pool: web::Data<DbPool>,
     rd_conn: web::Data<ConnectionManager>,
 ) -> actix_web::Result<impl Responder> {
-    let mut static_next = web::block(move || -> Result<Vec<NextBussesAtStopData>, ApiError> {
-        let mut conn = pool.get().map_err(ApiError::DbPool)?;
+    let mut connection = rd_conn.get_ref().clone();
 
-        get_next_busses_at_stop(&mut conn, &params.stop_id, Local::now().naive_local(), 10)
+    let now = Local::now()
+        .naive_local()
+        .with_second(0)
+        .unwrap_or(Local::now().naive_local());
+
+    let mut seconds_from_midnight = now.num_seconds_from_midnight() as i32;
+
+    // Because services date from yesterday
+    if now.hour() < 4 {
+        seconds_from_midnight += 24 * 60 * 60;
+    }
+
+    let top_delay: i32 = connection.get(RedisKey::RtTopDelay).await.unwrap_or(0);
+
+    let mut static_next = web::block(move || -> Result<Vec<NextBussesAtStopData>, ApiError> {
+        let start_ts = seconds_from_midnight - top_delay;
+        // From now to service end
+        let end_ts = if now.hour() < 4 {
+            4 * 60 * 60
+        } else {
+            (24 * 60 * 60) + (4 * 60 * 60)
+        };
+
+        let mut conn = pool.get().map_err(ApiError::DbPool)?;
+        get_busses_at_between(&mut conn, &params.stop_id, now, start_ts, end_ts)
             .map_err(ApiError::DbTransaction)
     })
     .await??;
@@ -66,7 +95,6 @@ async fn get_next_busses(
     }
 
     // Fetch real time data from REDIS
-    let mut connection = rd_conn.get_ref().clone();
     let mut pipe = redis::pipe();
 
     for vehicle in &static_next {
@@ -97,8 +125,11 @@ async fn get_next_busses(
     }
 
     // Finally sort by arrival time
+    static_next.retain(|b| b.data.departure_time >= seconds_from_midnight);
     static_next.sort_by_key(|b| b.data.arrival_time);
-    Ok(HttpResponse::Ok().json(json!(static_next)))
+    static_next.truncate(10);
+
+    Ok(HttpResponse::Ok().json(static_next))
 }
 
 /// Get the detailed information about a stop

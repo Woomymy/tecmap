@@ -62,6 +62,9 @@ pub async fn start_gtfs_rt_ingestor_worker(
         let mut vehicles_updated = false;
         let now = Local::now().naive_local().and_utc().timestamp() as u64;
 
+        let mut trips_updated = false;
+        let mut trip_top_delay = 0;
+
         for entity in feed_message.entity {
             if let Some(vehicle) = entity.vehicle {
                 vehicles_updated = true;
@@ -124,6 +127,8 @@ pub async fn start_gtfs_rt_ingestor_worker(
             }
 
             if let Some(trip_update) = entity.trip_update {
+                trips_updated = true;
+
                 let trip_id = trip_update.trip.trip_id();
                 let trip_update_key = RedisKey::RtTripUpdates(trip_id);
 
@@ -157,6 +162,8 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         None => arr_delay,
                     };
 
+                    trip_top_delay = trip_top_delay.max(dep_delay);
+
                     let dto = StopTimeUpdateDto {
                         stop_id: stop_id.clone(),
                         stop_sequence,
@@ -177,6 +184,10 @@ pub async fn start_gtfs_rt_ingestor_worker(
                     pipe.expire(&stop_times_key, 300);
                 }
             }
+        }
+
+        if trips_updated {
+            pipe.set_ex(RedisKey::RtTopDelay, trip_top_delay, 60);
         }
 
         let _: Result<(), RedisError> = pipe.query_async(&mut connection).await;

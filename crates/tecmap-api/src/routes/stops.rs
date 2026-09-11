@@ -8,7 +8,7 @@ use tecmap_common::DbPool;
 use tecmap_db::{
     functions::{
         gtfs::{RealTimeVehicleVisit, get_next_stop_visits_from_db},
-        postgis::{st_makeenvelope, st_x, st_y},
+        postgis::{st_intersects, st_makeenvelope, st_x, st_y},
     },
     models::{Stop, StopLine, StopSummary},
     schema::stops,
@@ -235,7 +235,15 @@ async fn get_stops_in_viewbox(
 
         stops::table
             .select((stops::id, st_x(stops::geom), st_y(stops::geom)))
-            .filter(stops::geom.is_not_null().and(envelope.is_not_null()))
+            .filter(
+                stops::geom
+                    .is_not_null()
+                    .and(envelope.is_not_null())
+                    .and(st_intersects(
+                        envelope.assume_not_null(),
+                        stops::geom.assume_not_null(),
+                    )),
+            )
             .order_by(stops::id)
             .load::<StopSummary>(&mut connection)
             .with_context("stops")

@@ -18,3 +18,7 @@ diesel::define_sql_function! {
 diesel::define_sql_function! {
     fn st_y(geom: Nullable<Geometry>) -> Nullable<Double>;
 }
+
+diesel::define_sql_function! {
+    fn st_intersects(geom_a: Geometry, geom_b: Geometry) -> Bool;
+}

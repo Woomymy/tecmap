@@ -1,21 +1,40 @@
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{
-    Attribute, Data, DeriveInput, Expr, ExprLit, Ident, Lit, parse_macro_input, parse_quote,
-};
+use syn::{Attribute, Data, DeriveInput, Expr, ExprLit, Lit, Meta, parse_macro_input};
+
+fn extract_document_attributes(attrs: Vec<Attribute>) -> Vec<Attribute> {
+    attrs
+        .into_iter()
+        .filter(|attr| attr.path().is_ident("doc"))
+        .collect()
+}
+
+fn document_attributes_to_string(attrs: &[Attribute]) -> String {
+    attrs
+        .iter()
+        .filter_map(|attr| {
+            if let Meta::NameValue(nv) = &attr.meta
+                && let Expr::Lit(ExprLit {
+                    lit: Lit::Str(s), ..
+                }) = &nv.value
+            {
+                return Some(s.value());
+            }
+
+            None
+        })
+        .collect::<Vec<String>>()
+        .join("\n")
+}
 
 #[proc_macro_attribute]
 pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input_tokens as DeriveInput);
     let enum_name = &input.ident;
     let vis = &input.vis;
-    let doc_attrs = input
-        .attrs
-        .into_iter()
-        .filter(|attr| attr.path().is_ident("doc"))
-        .collect::<Vec<_>>();
+    let doc_attrs = extract_document_attributes(input.attrs);
 
-    let mut variants_doc_attrs: Vec<Attribute> = vec![];
+    let doc_string = document_attributes_to_string(&doc_attrs);
 
     let variants = if let Data::Enum(ref data) = input.data {
         &data.variants
@@ -25,9 +44,11 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
 
     // Start from -1 because first variant should be 0
     let mut current_dis = -1;
-    let mut enum_variants: Vec<(&Ident, i16)> = vec![];
     let mut enum_arms = vec![];
     let mut match_arms = vec![];
+    let mut v_idents = vec![];
+    let mut v_dis = vec![];
+    let mut v_docs = vec![];
 
     for variant in variants {
         let v_ident = &variant.ident;
@@ -46,22 +67,23 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
         } else {
             current_dis + 1
         };
-        enum_variants.push((v_ident, current_dis));
+
+        v_idents.push(v_ident);
+        v_dis.push(current_dis);
+
+        let v_doc_attrs = extract_document_attributes(variant.attrs.clone());
+        v_docs.push(document_attributes_to_string(&v_doc_attrs));
+
         enum_arms.push(quote! {
             #v_ident = #current_dis
         });
         match_arms.push(quote! {
             #current_dis => Ok(#enum_name::#v_ident),
         });
-        let doc_str = format!("- {} => {}", v_ident, current_dis);
-        variants_doc_attrs.push(parse_quote! {
-            #[doc = #doc_str]
-        });
     }
 
     quote! {
         #(#doc_attrs)*
-        #(#variants_doc_attrs)*
         #[derive(
             ::core::fmt::Debug,
             ::core::clone::Clone,
@@ -70,7 +92,6 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
             ::core::cmp::Eq,
             ::diesel::expression::AsExpression,
             ::diesel::deserialize::FromSqlRow,
-            ::utoipa::ToSchema,
             ::serde_repr::Serialize_repr,
             ::serde_repr::Deserialize_repr,
         )]
@@ -97,6 +118,37 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
                     #(#match_arms)*
                     _ => Err(format!("Invalid variant for enum {}: {}", stringify!(#enum_name), v).into()),
                 }
+            }
+        }
+
+        impl ::utoipa::PartialSchema for #enum_name {
+            fn schema() -> ::utoipa::openapi::RefOr<::utoipa::openapi::schema::Schema> {
+                use ::utoipa::openapi::*;
+                use schema::SchemaType;
+
+                let schema = schema::OneOfBuilder::new()
+                    .description(Some(#doc_string))
+                    .schema_type(SchemaType::Type(Type::Integer))
+                    #(
+                    .item(
+                        ObjectBuilder::new()
+                            .schema_type(SchemaType::Type(Type::Integer))
+                            .format(Some(SchemaFormat::KnownFormat(KnownFormat::Int32)))
+                            .title(Some(stringify!(#v_idents)))
+                            .enum_values(Some(vec![#v_dis]))
+                            .description(Some(#v_docs))
+                            .build()
+                    )
+                    )*
+                    .build();
+
+                RefOr::T(schema.into())
+            }
+        }
+
+        impl ::utoipa::ToSchema for #enum_name {
+            fn name() -> ::std::borrow::Cow<'static, str> {
+                ::std::borrow::Cow::Borrowed(stringify!(#enum_name))
             }
         }
     }.into()

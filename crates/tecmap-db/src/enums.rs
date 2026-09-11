@@ -1,6 +1,7 @@
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
+use tecmap_macros::gtfs_enum;
+
 /// GTFS Location type (station, platform, ...)
+#[gtfs_enum]
 pub enum LocationType {
     StopOrPlatform = 0,
     Station = 1,
@@ -9,8 +10,7 @@ pub enum LocationType {
     BoardingArea = 4,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[repr(u8)]
+#[gtfs_enum]
 /// GTFS Route type (metro, tram, bus)
 pub enum RouteType {
     Tram = 0,

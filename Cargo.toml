@@ -5,6 +5,7 @@ members = [
     "crates/tecmap-common",
     "crates/tecmap-db",
     "crates/tecmap-db-provision",
+    "crates/tecmap-macros",
     "crates/tecmap-rt-ingestor"
 ]
 
@@ -20,11 +21,12 @@ prost = "0.14"
 prost-types = "0.14"
 prost-build = "0.14.4"
 redis = { version = "1", features = ["tokio-comp", "connection-manager", "json"] }
-utoipa = { version = "5.5.0", features = ["actix_extras"] }
+utoipa = { version = "5.5.0", features = ["actix_extras", "repr"] }
 tokio = { version = "1.53.1", features = ["full"]}
 tecmap-common = { path = "crates/tecmap-common" }
 tecmap-db = { path = "crates/tecmap-db" }
 tecmap-rt-ingestor = { path = "crates/tecmap-rt-ingestor" }
+tecmap-macros = { path = "crates/tecmap-macros" }
 tracing = "0.1.44"
 reqwest = { version = "0.13.4", features = ["stream"] }
 futures-util = "0.3.34"

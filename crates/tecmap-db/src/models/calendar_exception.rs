@@ -6,7 +6,7 @@ use diesel::{
     pg::Pg,
 };
 
-use crate::{models::CalendarService, schema::calendar_exceptions};
+use crate::{enums::ExceptionType, models::CalendarService, schema::calendar_exceptions};
 
 #[derive(Insertable, Identifiable, Selectable, Queryable, QueryableByName, Associations)]
 #[diesel(
@@ -18,5 +18,5 @@ use crate::{models::CalendarService, schema::calendar_exceptions};
 pub struct CalendarException {
     pub service_id: String,
     pub exception_date: NaiveDate,
-    pub exception_type: i16,
+    pub exception_type: ExceptionType,
 }

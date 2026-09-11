@@ -3,6 +3,9 @@ use crate::utils::deserialize::{
 };
 use chrono::NaiveDate;
 use serde::Deserialize;
+use tecmap_db::enums::{
+    DirectionType, DropOffType, ExceptionType, LocationType, PickUpType, RouteType,
+};
 
 #[derive(Debug, Deserialize)]
 pub struct FeedInfoCsv {
@@ -18,7 +21,7 @@ pub struct StopCsv {
     pub stop_lat: Option<f64>,
     pub stop_lon: Option<f64>,
     pub zone_id: String,
-    pub location_type: Option<i16>,
+    pub location_type: Option<LocationType>,
     pub parent_station: Option<String>,
     pub platform_code: Option<String>,
 }
@@ -40,7 +43,7 @@ pub struct RouteCsv {
     pub route_short_name: String,
     pub route_long_name: String,
     pub route_desc: Option<String>,
-    pub route_type: i16,
+    pub route_type: RouteType,
     pub route_url: Option<String>,
     pub route_color: Option<String>,
 }
@@ -58,7 +61,7 @@ pub struct CalendarExceptionCsv {
     pub service_id: String,
     #[serde(deserialize_with = "deserialize_ymd")]
     pub date: NaiveDate,
-    pub exception_type: i16,
+    pub exception_type: ExceptionType,
 }
 
 #[derive(Debug, Deserialize)]
@@ -90,7 +93,7 @@ pub struct TripCsv {
     pub service_id: String,
     pub trip_id: String,
     pub trip_short_name: Option<String>,
-    pub direction_id: Option<i16>,
+    pub direction_id: Option<DirectionType>,
     pub block_id: Option<String>,
     pub shape_id: Option<String>,
     pub trip_headsign: Option<String>,
@@ -105,6 +108,6 @@ pub struct StopTimeCsv {
     pub departure_time: i32,
     pub stop_id: String,
     pub stop_sequence: i32,
-    pub pickup_type: i16,
-    pub drop_off_type: i16,
+    pub pickup_type: PickUpType,
+    pub drop_off_type: DropOffType,
 }

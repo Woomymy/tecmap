@@ -8,7 +8,7 @@ use postgis_diesel::types::Point;
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::schema::stops;
+use crate::{enums::LocationType, schema::stops};
 
 /// Details of a stop
 #[derive(
@@ -51,8 +51,8 @@ pub struct Stop {
     #[schema(example = "3101")]
     pub zone_id: String,
     /// The GTFS LocationType
-    #[schema(example = 0)]
-    pub location_type: Option<i16>,
+    #[schema(example = LocationType::StopOrPlatform)]
+    pub location_type: Option<LocationType>,
     /// GTFS parent station id (if applicable)
     pub parent_station: Option<String>,
     /// GTFS platform code (if applicable)

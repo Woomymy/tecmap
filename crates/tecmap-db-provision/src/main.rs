@@ -31,7 +31,6 @@ async fn main() -> Result<(), ProvisionError> {
     let file: fs::File;
 
     info!("Running database migrations...");
-
     connection
         .run_pending_migrations(MIGRATIONS)
         .map_err(|e| ProvisionError::DbMigration(e.to_string()))?;
@@ -62,7 +61,9 @@ async fn main() -> Result<(), ProvisionError> {
         feed_version_in_db.feed_start_date
     );
 
-    if feed_version == feed_version_in_db.feed_start_date {
+    if feed_version == feed_version_in_db.feed_start_date
+        && std::env::var("FORCE_PROVISION").is_ok_and(|v| !v.eq_ignore_ascii_case("true"))
+    {
         info!("Both feeds have same version, skipping update");
         return Ok(());
     }

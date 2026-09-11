@@ -5,8 +5,8 @@ use diesel::{
     pg::Pg,
 };
 
-use crate::models::Agency;
 use crate::schema::routes;
+use crate::{enums::RouteType, models::Agency};
 
 #[derive(Insertable, Identifiable, Queryable, QueryableByName, Selectable, Associations)]
 #[diesel(
@@ -21,7 +21,7 @@ pub struct Route {
     pub long_name: String,
     pub desc: Option<String>,
     #[diesel(column_name = "type_")]
-    pub route_type: i16,
+    pub route_type: RouteType,
     pub url: Option<String>,
     pub color: Option<String>,
 }

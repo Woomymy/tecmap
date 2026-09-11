@@ -5,10 +5,10 @@ use diesel::{
     pg::Pg,
 };
 
-use crate::models::CalendarService;
 use crate::models::Route;
 use crate::models::ShapeLine;
 use crate::schema::trips;
+use crate::{enums::DirectionType, models::CalendarService};
 
 #[derive(Insertable, Queryable, QueryableByName, Selectable, Identifiable, Associations)]
 #[diesel(
@@ -21,7 +21,7 @@ use crate::schema::trips;
 pub struct Trip {
     pub id: String,
     pub short_name: Option<String>,
-    pub direction_id: Option<i16>,
+    pub direction_id: Option<DirectionType>,
     pub block_id: Option<String>,
     pub headsign: Option<String>,
     pub service_id: String,

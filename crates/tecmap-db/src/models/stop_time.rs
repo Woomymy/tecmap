@@ -7,8 +7,8 @@ use diesel::{
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::models::Trip;
-use crate::schema::stop_times;
+use crate::{enums::DropOffType, models::Trip};
+use crate::{enums::PickUpType, schema::stop_times};
 
 #[derive(
     Debug,
@@ -44,10 +44,10 @@ pub struct StopTime {
     /// The stop_sequence of the stop in the trip
     #[schema(example = 2)]
     pub stop_sequence: i32,
-    /// The GTFS PickupType for the stop
+    /// The GTFS PickUpType for the stop
     #[schema(example = 0)]
-    pub pickup_type: i16,
+    pub pickup_type: PickUpType,
     /// The GTFS DropOffType for the stop
     #[schema(example = 0)]
-    pub drop_off_type: i16,
+    pub drop_off_type: DropOffType,
 }

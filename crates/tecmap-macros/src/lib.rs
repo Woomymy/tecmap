@@ -1,6 +1,8 @@
 use proc_macro::TokenStream;
 use quote::quote;
-use syn::{Attribute, Data, DeriveInput, Expr, ExprLit, Ident, Lit, parse_macro_input, parse_quote};
+use syn::{
+    Attribute, Data, DeriveInput, Expr, ExprLit, Ident, Lit, parse_macro_input, parse_quote,
+};
 
 #[proc_macro_attribute]
 pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
@@ -13,7 +15,7 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
         .filter(|attr| attr.path().is_ident("doc"))
         .collect::<Vec<_>>();
 
-    let mut variants_doc_attrs: Vec<Attribute> = vec!();
+    let mut variants_doc_attrs: Vec<Attribute> = vec![];
 
     let variants = if let Data::Enum(ref data) = input.data {
         &data.variants
@@ -21,7 +23,8 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
         panic!("#[gtfs_enum] Can only be used on enums!");
     };
 
-    let mut current_dis = 0;
+    // Start from -1 because first variant should be 0
+    let mut current_dis = -1;
     let mut enum_variants: Vec<(&Ident, i16)> = vec![];
     let mut enum_arms = vec![];
     let mut match_arms = vec![];
@@ -50,7 +53,7 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
         match_arms.push(quote! {
             #current_dis => Ok(#enum_name::#v_ident),
         });
-        let doc_str= format!("- {} => {}", v_ident, current_dis);
+        let doc_str = format!("- {} => {}", v_ident, current_dis);
         variants_doc_attrs.push(parse_quote! {
             #[doc = #doc_str]
         });

@@ -190,7 +190,7 @@ window.map = new maplibregl.Map({
     center: [4.67, 50.64], // starting position
     zoom: 2, // starting zoom
     bounds: [[belgiumBounds[0], belgiumBounds[1]], [belgiumBounds[2], belgiumBounds[3]]],
-    maxBounds: [[2.2, 49.3], [6.6, 51.7]]
+    maxBounds: [[2.1, 49.2], [6.7, 51.8]]
 });
 
 map.setMissingStyleImageResolver(async (id) => {

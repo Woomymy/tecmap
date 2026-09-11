@@ -1,5 +1,5 @@
 import { maplibregl } from './main.js';
-import { API_BASE, belgiumBounds } from './constants.js';
+import { API_BASE, belgiumBounds, STOP_SKIPPED } from './constants.js';
 import * as util from './util.js';
 
 export function initMapEvents() {
@@ -50,14 +50,14 @@ function initStopsEvents() {
                 .setLngLat([lon, lat])
                 .setHTML(`
                                         ${next_busses.map(bus =>
-                    `<p class="${bus.data.schedule_relation == "SKIPPED" ? "bus-skipped" : ""}">
-                                                <span class="${util.getDelayClasses(bus.data.real_time, bus.data.departure_delay)}" >
-                                                    ${util.formatTime(bus.data.departure_time)}
+                    `<p class="${bus.schedule_relationship === STOP_SKIPPED ? "bus-skipped" : ""}">
+                                                <span class="${util.getDelayClasses(bus.real_time, bus.departure_delay)}" >
+                                                    ${util.formatTime(bus.departure_time)}
                                                 </span>
-                                                ${bus.data.departure_delay != 0 ? `<span>${util.formatDelay(bus.data.departure_delay)}</span>` : ``}
-                                                <span style="background-color: #${bus.data.route_color}; color: black;" class="route-name">
-                                                ${bus.data.route_short_name}
-                                            </span> - ${bus.data.trip_headsign} - ${bus.data.trip_last_stop_name}</p>`
+                                                ${bus.departure_delay != 0 ? `<span>${util.formatDelay(bus.departure_delay)}</span>` : ``}
+                                                <span style="background-color: #${bus.route_color}; color: black;" class="route-name">
+                                                ${bus.route_short_name}
+                                            </span> - ${bus.trip_headsign} - ${bus.trip_last_stop_name}</p>`
                 ).join('')}
                                     `
                 )
@@ -119,7 +119,7 @@ function initVehiclesEvents() {
                     /// Always show the last stop
                     || st.stop_sequence === trip_stops.length
                 ) {
-                return `<li class="${st.schedule_relationship == "SKIPPED" ? "bus-skipped" : ""}">
+                return `<li class="${st.schedule_relationship == STOP_SKIPPED ? "bus-skipped" : ""}">
                       <span class="${util.getDelayClasses(st.real_time, st.departure_delay)}">${util.formatTime(st.arrival_time)} -> ${util.formatTime(st.departure_time)} ${util.formatDelay(st.departure_delay)}</span>
                       ${st.stop_info.name}${!!st.stop_info.desc ? ` (${st.stop_info.desc})` : ""}
                     </li>`

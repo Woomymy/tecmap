@@ -5,7 +5,7 @@ COPY ./crates ./crates
 COPY ./Cargo.toml ./Cargo.toml
 COPY ./Cargo.lock ./Cargo.lock
 
-RUN apt-get update && apt-get install libpq-dev protobuf-compiler -y
+RUN apt-get update && apt-get install libpq-dev protobuf-compiler curl -y
 RUN cargo build --release
 
 FROM debian:trixie-slim

@@ -14,7 +14,7 @@ use utoipa::{IntoParams, ToSchema};
 use utoipa_actix_web::{scope, service_config::ServiceConfig};
 
 use crate::{
-    errors::{ApiError, ApiErrorResponse},
+    errors::{ApiError, ApiErrorResponse, DieselResultExt},
     model::geojson::LineStringGeoJsonFeatureCollection,
 };
 
@@ -57,6 +57,7 @@ pub struct RealtimeStopDto {
     params(TripQuery),
     responses(
         (status = 200, description = "The list of stops", body = Vec<RealtimeStopDto>),
+        (status = 404, description = "Trip not found", body = ApiErrorResponse),
         (status = 500, description = "An internal error occurred", body = ApiErrorResponse)
     ),
     tag = "Trips"
@@ -70,18 +71,22 @@ async fn get_stops_by_trip_id(
     let mut rd_connection = redis.get_ref().clone();
     let trip_id = params.trip_id.clone();
 
-    let static_stops = web::block(move || {
+    let static_stops = web::block(move || -> Result<_, ApiError> {
         let mut connection = pool.get().map_err(ApiError::DbPool)?;
 
-        stop_times::table
+        Ok(stop_times::table
             .inner_join(stops::table)
             .filter(stop_times::trip_id.eq(&params.trip_id))
             .select((StopTime::as_select(), Stop::as_select()))
             .order(stop_times::stop_sequence.asc())
             .load::<(StopTime, Stop)>(&mut connection)
-            .map_err(ApiError::DbTransaction)
+            .with_context("trip")?)
     })
     .await??;
+
+    if static_stops.is_empty() {
+        return Err(ApiError::NotFound("trip").into());
+    }
 
     let trip_time_updates = rd_connection
         .zrange::<_, Vec<String>>(RedisKey::RtStopTimesUpdates(&trip_id), 0, -1)
@@ -155,7 +160,8 @@ pub struct ShapeProperties {
 #[utoipa::path(
     params(TripQuery),
     responses(
-        (status = 200, description = "The GeoJSOn of the shape", body = LineStringGeoJsonFeatureCollection<ShapeProperties>),
+        (status = 200, description = "The GeoJSON of the shape", body = LineStringGeoJsonFeatureCollection<ShapeProperties>),
+        (status = 404, description = "Shape / trip not found", body = ApiErrorResponse),
         (status = 500, description = "An unexpected error occurred", body = ApiErrorResponse)
     ),
     tag = "Trips"
@@ -165,10 +171,10 @@ async fn get_trip_shape(
     params: web::Query<TripQuery>,
     pool: web::Data<DbPool>,
 ) -> actix_web::Result<impl Responder> {
-    let geojson = web::block(move || {
+    let geojson = web::block(move || -> Result<_, ApiError> {
         let mut connection = pool.get().map_err(ApiError::DbPool)?;
 
-        diesel::sql_query(
+        Ok(diesel::sql_query(
             r#"
             SELECT St_AsGeoJSON(feature.*, geom_column => 'line_geom') as geom_str
             FROM (
@@ -182,7 +188,7 @@ async fn get_trip_shape(
         )
         .bind::<Text, _>(&params.trip_id)
         .get_result::<ShapeGeomResult>(&mut connection)
-        .map_err(ApiError::DbTransaction)
+        .with_context("shape")?)
     })
     .await??;
 

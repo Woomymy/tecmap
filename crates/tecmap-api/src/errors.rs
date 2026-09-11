@@ -2,6 +2,7 @@ use actix_web::{
     HttpResponse, ResponseError,
     http::{StatusCode, header::ContentType},
 };
+use diesel::result::Error as DieselError;
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -18,7 +19,7 @@ pub enum ApiError {
     #[error("Bad request: {0}")]
     BadRequest(&'static str),
     #[error("Database error: {0}")]
-    DbTransaction(#[from] diesel::result::Error),
+    DbTransaction(#[from] DieselError),
     #[error("Database pool error: {0}")]
     DbPool(#[from] diesel::r2d2::PoolError),
     #[error("Redis error: {0}")]
@@ -56,5 +57,28 @@ impl ResponseError for ApiError {
             ApiError::NotFound(_) => StatusCode::NOT_FOUND,
             ApiError::BadRequest(_) => StatusCode::BAD_REQUEST,
         }
+    }
+}
+
+/// Adds a "context" (e.g targeted table) to diesel errors
+#[derive(Debug)]
+pub struct DbError(pub diesel::result::Error, pub &'static str);
+
+impl From<DbError> for ApiError {
+    fn from(DbError(err, context): DbError) -> Self {
+        match err {
+            DieselError::NotFound => ApiError::NotFound(context),
+            _ => ApiError::DbTransaction(err),
+        }
+    }
+}
+
+pub trait DieselResultExt<T> {
+    fn with_context(self, context: &'static str) -> Result<T, DbError>;
+}
+
+impl<T> DieselResultExt<T> for Result<T, DieselError> {
+    fn with_context(self, context: &'static str) -> Result<T, DbError> {
+        self.map_err(|e| DbError(e, context))
     }
 }

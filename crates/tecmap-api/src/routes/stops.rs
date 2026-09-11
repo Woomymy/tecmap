@@ -16,7 +16,7 @@ use utoipa::{IntoParams, ToSchema};
 use utoipa_actix_web::{scope, service_config::ServiceConfig};
 
 use crate::{
-    errors::{ApiError, ApiErrorResponse},
+    errors::{ApiError, ApiErrorResponse, DieselResultExt},
     model::{
         geojson::{
             GeoJsonFeature, GeoJsonFeatureCollection, PointGeoJsonFeature,
@@ -85,8 +85,10 @@ async fn get_next_busses(
         };
 
         let mut conn = pool.get().map_err(ApiError::DbPool)?;
-        get_busses_at_between(&mut conn, &params.stop_id, now, start_ts, end_ts)
-            .map_err(ApiError::DbTransaction)
+        Ok(
+            get_busses_at_between(&mut conn, &params.stop_id, now, start_ts, end_ts)
+                .with_context("busses")?,
+        )
     })
     .await??;
 
@@ -154,31 +156,19 @@ async fn get_stop_details(
             .select(Stop::as_select())
             .filter(stops::id.eq(&params.stop_id))
             .get_result::<Stop>(&mut connection)
-            .map_err(|e| {
-                if e == diesel::NotFound {
-                    ApiError::NotFound("stop")
-                } else {
-                    ApiError::DbTransaction(e)
-                }
-            })?;
+            .with_context("stop")?;
 
         let lines = stop_lines::table
             .select(StopLine::as_select())
             .filter(stop_lines::stop_id.eq(&params.stop_id))
             .load::<StopLine>(&mut connection)
-            .map_err(|e| {
-                if e == diesel::NotFound {
-                    ApiError::NotFound("stop")
-                } else {
-                    ApiError::DbTransaction(e)
-                }
-            })?;
+            .with_context("stop")?;
 
         Ok(StopsDetailsResponse { stop, lines })
     })
     .await??;
 
-    Ok(HttpResponse::Ok().json(json!(details)))
+    Ok(HttpResponse::Ok().json(details))
 }
 
 #[derive(Serialize, ToSchema)]

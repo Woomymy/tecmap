@@ -1,12 +1,15 @@
 use actix_web::{HttpResponse, Responder, get, web};
 use chrono::{Local, Timelike};
-use diesel::{prelude::*, sql_types::Double};
+use diesel::prelude::*;
 use redis::{AsyncCommands, aio::ConnectionManager};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tecmap_common::DbPool;
 use tecmap_db::{
-    functions::get_next_busses_at_stop::{NextBussesAtStopData, get_busses_at_between},
+    functions::{
+        gtfs::{RealTimeVehicleVisit, get_next_stop_visits_from_db},
+        postgis::{st_makeenvelope, st_x, st_y},
+    },
     models::{Stop, StopLine, StopSummary},
     schema::stops,
     view_schema::stop_lines,
@@ -48,7 +51,7 @@ pub fn config(cfg: &mut ServiceConfig) {
 #[utoipa::path(
     params(StopQuery),
     responses(
-        (status = 200, description = "The list of next busses", body = Vec<NextBussesAtStopData>),
+        (status = 200, description = "The list of next busses", body = Vec<RealTimeVehicleVisit>),
         (status = 500, description = "Internal error occurred", body = ApiErrorResponse)
     ),
     tag = "Stops"
@@ -75,7 +78,7 @@ async fn get_next_busses(
 
     let top_delay: i32 = connection.get(RedisKey::RtTopDelay).await.unwrap_or(0);
 
-    let mut static_next = web::block(move || -> Result<Vec<NextBussesAtStopData>, ApiError> {
+    let mut static_next = web::block(move || -> Result<_, ApiError> {
         let start_ts = seconds_from_midnight - top_delay;
         // From now to service end
         let end_ts = if now.hour() < 4 {
@@ -86,7 +89,7 @@ async fn get_next_busses(
 
         let mut conn = pool.get().map_err(ApiError::DbPool)?;
         Ok(
-            get_busses_at_between(&mut conn, &params.stop_id, now, start_ts, end_ts)
+            get_next_stop_visits_from_db(&mut conn, &params.stop_id, now, start_ts, end_ts)
                 .with_context("busses")?,
         )
     })
@@ -101,8 +104,8 @@ async fn get_next_busses(
 
     for vehicle in &static_next {
         pipe.zrevrangebyscore(
-            format!("rt:stop_times_updates:{}", vehicle.data.trip_id),
-            vehicle.data.stop_sequence,
+            format!("rt:stop_times_updates:{}", vehicle.trip_id),
+            vehicle.stop_sequence,
             "-inf",
         );
     }
@@ -118,17 +121,17 @@ async fn get_next_busses(
             && let Ok(stu) = serde_json::from_str::<StopTimeUpdateDto>(dto_json)
         {
             vehicle.real_time = true;
-            vehicle.data.arrival_delay = stu.arrival_delay;
-            vehicle.data.departure_delay = stu.departure_delay;
-            vehicle.data.arrival_time += stu.arrival_delay;
-            vehicle.data.departure_time += stu.departure_delay;
-            vehicle.data.schedule_relation = stu.schedule_relationship;
+            vehicle.arrival_delay = stu.arrival_delay;
+            vehicle.departure_delay = stu.departure_delay;
+            vehicle.arrival_time += stu.arrival_delay;
+            vehicle.departure_time += stu.departure_delay;
+            vehicle.schedule_relationship = stu.schedule_relationship;
         }
     }
 
     // Finally sort by arrival time
-    static_next.retain(|b| b.data.departure_time >= seconds_from_midnight);
-    static_next.sort_by_key(|b| b.data.arrival_time);
+    static_next.retain(|b| b.departure_time >= seconds_from_midnight);
+    static_next.sort_by_key(|b| b.arrival_time);
     static_next.truncate(10);
 
     Ok(HttpResponse::Ok().json(static_next))
@@ -219,23 +222,24 @@ async fn get_stops_in_viewbox(
         return Err(ApiError::BadRequest("Viewbox too big").into());
     }
 
-    let stops = web::block(move || {
+    let stops = web::block(move || -> Result<_, ApiError> {
         let mut connection = pool.get().map_err(ApiError::DbPool)?;
+        let web::Query(Viewbox {
+            min_lat,
+            max_lat,
+            min_lon,
+            max_lon,
+        }) = params;
 
-        diesel::sql_query(
-            r#"
-            SELECT id, ST_X(geom::geometry) AS lon, ST_Y(geom::geometry) AS lat
-            FROM stops
-            WHERE geom && ST_MakeEnvelope($1, $2, $3, $4, 4326)
-            ORDER BY id
-            "#,
-        )
-        .bind::<Double, _>(params.min_lon)
-        .bind::<Double, _>(params.min_lat)
-        .bind::<Double, _>(params.max_lon)
-        .bind::<Double, _>(params.max_lat)
-        .load::<StopSummary>(&mut connection)
-        .map_err(ApiError::DbTransaction)
+        let envelope = st_makeenvelope(min_lon, min_lat, max_lon, max_lat, 4326);
+
+        stops::table
+            .select((stops::id, st_x(stops::geom), st_y(stops::geom)))
+            .filter(stops::geom.is_not_null().and(envelope.is_not_null()))
+            .order_by(stops::id)
+            .load::<StopSummary>(&mut connection)
+            .with_context("stops")
+            .map_err(Into::into)
     })
     .await??;
 

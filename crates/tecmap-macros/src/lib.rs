@@ -94,6 +94,7 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
             ::diesel::deserialize::FromSqlRow,
             ::serde_repr::Serialize_repr,
             ::serde_repr::Deserialize_repr,
+            ::tecmap_macros::EnumAsStr
         )]
         #[diesel(sql_type = ::diesel::sql_types::SmallInt)]
         #[repr(i16)]
@@ -149,6 +150,53 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
         impl ::utoipa::ToSchema for #enum_name {
             fn name() -> ::std::borrow::Cow<'static, str> {
                 ::std::borrow::Cow::Borrowed(stringify!(#enum_name))
+            }
+        }
+    }.into()
+}
+
+#[proc_macro_derive(EnumAsStr)]
+pub fn derive_enum_as_str(input_tokens: TokenStream) -> TokenStream {
+    let input = parse_macro_input!(input_tokens as DeriveInput);
+    let enum_name = &input.ident;
+
+    let variants = if let Data::Enum(ref data) = input.data {
+        &data.variants
+    } else {
+        panic!("#[derive(EnumAsStr)] Can only be used on enums!");
+    };
+
+    let mut match_arms = vec!();
+
+    for variant in variants {
+        let v_ident = &variant.ident;
+        let dis = if let Some((_tok, ref lit)) = variant.discriminant {
+            if let Expr::Lit(ExprLit {
+                lit: Lit::Int(number),
+                ..
+            }) = lit
+            {
+                number.base10_parse::<i16>().unwrap_or_else(|_| {
+                    panic!("{} variants must be i16", v_ident);
+                })
+            } else {
+                panic!("All enum variants of {} should be strings", v_ident);
+            }
+        } else {
+            panic!("All enum variants of {} should have discriminants", v_ident);
+        };
+
+        match_arms.push(quote! {
+            Self::#v_ident => stringify!(#dis)
+        });
+    }
+
+    quote! {
+        impl ::tecmap_common::EnumAsStr for #enum_name {
+            fn to_str(self) -> &'static str {
+                match self {
+                    #(#match_arms),*
+                }
             }
         }
     }.into()

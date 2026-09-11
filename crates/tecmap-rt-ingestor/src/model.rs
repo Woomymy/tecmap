@@ -2,6 +2,8 @@ use std::collections::HashMap;
 
 use redis::FromRedisValue;
 use serde::{Deserialize, Serialize};
+use tecmap_db::enums::{StopScheduleRelationship, TripScheduleRelationship};
+use tecmap_common::EnumAsStr;
 
 #[derive(Serialize, Deserialize)]
 pub struct VehicleDto {
@@ -24,14 +26,14 @@ pub struct StopTimeUpdateDto {
     pub stop_sequence: i32,
     pub arrival_delay: i32,
     pub departure_delay: i32,
-    pub schedule_relationship: String,
+    pub schedule_relationship: StopScheduleRelationship,
 }
 
 #[derive(Serialize, Deserialize)]
 pub struct TripUpdateData<'a> {
     pub start_time: &'a str,
     pub start_date: &'a str,
-    pub schedule_relationship: &'a str,
+    pub schedule_relationship: TripScheduleRelationship,
 }
 
 impl<'a> TripUpdateData<'a> {
@@ -39,7 +41,7 @@ impl<'a> TripUpdateData<'a> {
         [
             ("start_time", self.start_time),
             ("start_date", self.start_date),
-            ("schedule_relationship", self.schedule_relationship),
+            ("schedule_relationship", self.schedule_relationship.to_str()),
         ]
     }
 }

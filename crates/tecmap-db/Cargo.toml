@@ -12,3 +12,4 @@ postgis_diesel.workspace = true
 chrono.workspace = true
 utoipa.workspace = true
 tecmap-macros.workspace = true
+tecmap-common.workspace = true

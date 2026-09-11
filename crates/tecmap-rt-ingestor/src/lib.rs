@@ -136,7 +136,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
                 let update_data = TripUpdateData {
                     start_time: trip_update.trip.start_time(),
                     start_date: trip_update.trip.start_date(),
-                    schedule_relationship: trip_update.trip.schedule_relationship().as_str_name(),
+                    schedule_relationship: trip_update.trip.schedule_relationship().into(),
                 };
 
                 pipe.hset_multiple(&trip_update_key, &update_data.to_redis_pairs());
@@ -170,9 +170,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         arrival_delay: arr_delay,
                         departure_delay: dep_delay,
                         schedule_relationship: stu
-                            .schedule_relationship()
-                            .as_str_name()
-                            .to_string(),
+                            .schedule_relationship().into(),
                     };
 
                     if let Ok(json) = serde_json::to_string(&dto) {

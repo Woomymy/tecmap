@@ -66,6 +66,6 @@ pub struct Stop {
 )]
 pub struct StopSummary {
     pub id: String,
-    pub lat: Option<f64>,
     pub lon: Option<f64>,
+    pub lat: Option<f64>,
 }

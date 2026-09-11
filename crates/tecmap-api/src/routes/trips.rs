@@ -4,10 +4,13 @@ use actix_web::{HttpResponse, Responder, get, web};
 use diesel::{prelude::*, sql_types::Text};
 use redis::AsyncCommands;
 use serde::{Deserialize, Serialize};
-use tecmap_common::DbPool;
+use tecmap_common::{
+    DbPool,
+};
 use tecmap_db::{
     models::{Stop, StopTime},
     schema::{stop_times, stops},
+    enums::StopScheduleRelationship
 };
 use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
 use utoipa::{IntoParams, ToSchema};
@@ -49,7 +52,7 @@ pub struct RealtimeStopDto {
     /// True if the data comes from a realtime source
     pub real_time: bool,
     /// The GTFS schedule relationship (from the GTFS-RT feed)
-    pub schedule_relationship: String,
+    pub schedule_relationship: StopScheduleRelationship,
 }
 
 /// Get all stops for a specified trip id
@@ -109,10 +112,11 @@ async fn get_stops_by_trip_id(
         .iter()
         .map(|(stop_time, stop)| {
             // Schedule relationship should not be propagataed
-            let mut schedule_relationship = String::from("SCHEDULED");
+            let mut schedule_relationship = StopScheduleRelationship::Scheduled;
             if let Some(data) = trip_time_updates.get(&stop_time.stop_sequence) {
-                schedule_relationship = data.schedule_relationship.clone();
-                if schedule_relationship != "SKIPPED" && schedule_relationship != "NO_DATA" {
+                schedule_relationship = data.schedule_relationship;
+                if schedule_relationship != StopScheduleRelationship::Skipped
+                    && schedule_relationship != StopScheduleRelationship::NoData {
                     departure_delay = data.departure_delay;
                     arrival_delay = data.arrival_delay;
                 }

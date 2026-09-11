@@ -33,7 +33,7 @@ pub struct LineStringGeometry {
 impl From<Vec<(f64, f64)>> for LineStringGeometry {
     fn from(coordinates: Vec<(f64, f64)>) -> Self {
         Self {
-            r#type: "Point",
+            r#type: "LineString",
             coordinates,
         }
     }

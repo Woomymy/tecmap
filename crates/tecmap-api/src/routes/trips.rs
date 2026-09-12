@@ -4,13 +4,11 @@ use actix_web::{HttpResponse, Responder, get, web};
 use diesel::{prelude::*, sql_types::Text};
 use redis::AsyncCommands;
 use serde::{Deserialize, Serialize};
-use tecmap_common::{
-    DbPool,
-};
+use tecmap_common::DbPool;
 use tecmap_db::{
+    enums::StopScheduleRelationship,
     models::{Stop, StopTime},
     schema::{stop_times, stops},
-    enums::StopScheduleRelationship
 };
 use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
 use utoipa::{IntoParams, ToSchema};
@@ -116,7 +114,8 @@ async fn get_stops_by_trip_id(
             if let Some(data) = trip_time_updates.get(&stop_time.stop_sequence) {
                 schedule_relationship = data.schedule_relationship;
                 if schedule_relationship != StopScheduleRelationship::Skipped
-                    && schedule_relationship != StopScheduleRelationship::NoData {
+                    && schedule_relationship != StopScheduleRelationship::NoData
+                {
                     departure_delay = data.departure_delay;
                     arrival_delay = data.arrival_delay;
                 }
@@ -179,7 +178,7 @@ async fn get_trip_shape(
         let mut connection = pool.get().map_err(ApiError::DbPool)?;
 
         Ok(diesel::sql_query(
-            r#"
+            r"
             SELECT St_AsGeoJSON(feature.*, geom_column => 'line_geom') as geom_str
             FROM (
                 SELECT sl.*, r.color AS route_color
@@ -188,7 +187,7 @@ async fn get_trip_shape(
                 JOIN routes AS r ON r.id = t.route_id
                 WHERE t.id = $1
             ) AS feature;
-            "#,
+            ",
         )
         .bind::<Text, _>(&params.trip_id)
         .get_result::<ShapeGeomResult>(&mut connection)

@@ -2662,7 +2662,7 @@ dependencies = [
 
 [[package]]
 name = "tecmap-api"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "actix-cors",
  "actix-files",
@@ -2689,18 +2689,19 @@ dependencies = [
 
 [[package]]
 name = "tecmap-common"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "diesel",
  "prost",
  "prost-build",
  "prost-types",
  "serde",
+ "utoipa",
 ]
 
 [[package]]
 name = "tecmap-db"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "diesel",
@@ -2708,13 +2709,14 @@ dependencies = [
  "postgis_diesel",
  "serde",
  "serde_repr",
+ "tecmap-common",
  "tecmap-macros",
  "utoipa",
 ]
 
 [[package]]
 name = "tecmap-db-provision"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "async_zip",
  "chrono",
@@ -2735,15 +2737,16 @@ dependencies = [
 
 [[package]]
 name = "tecmap-macros"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "quote",
  "syn 3.0.5",
+ "tecmap-common",
 ]
 
 [[package]]
 name = "tecmap-rt-ingestor"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "chrono",
  "diesel",

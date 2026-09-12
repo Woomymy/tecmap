@@ -1,3 +1,6 @@
+// We don't want to rename the GTFS fields
+#![allow(clippy::struct_field_names)]
+
 use crate::utils::deserialize::{
     deserialize_bool_from_gtfs, deserialize_gtfs_time, deserialize_ymd,
 };
@@ -64,6 +67,7 @@ pub struct CalendarExceptionCsv {
     pub exception_type: ExceptionType,
 }
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Deserialize)]
 pub struct CalendarServiceCsv {
     pub service_id: String,

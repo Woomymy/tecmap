@@ -39,7 +39,7 @@ async fn main() -> std::io::Result<()> {
 
     let cors_origin = std::env::var("CORS_ORIGIN").expect("No CORS origin provided");
 
-    let static_path = std::env::var("STATIC_PATH").unwrap_or(String::from("static"));
+    let static_path = std::env::var("STATIC_PATH").unwrap_or_else(|_| String::from("static"));
 
     info!("Starting workers and server");
 

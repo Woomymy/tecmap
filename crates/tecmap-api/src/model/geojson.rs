@@ -1,3 +1,5 @@
+#![allow(clippy::option_if_let_else)]
+
 use serde::Serialize;
 use utoipa::ToSchema;
 
@@ -26,7 +28,7 @@ pub struct LineStringGeometry {
     #[schema(example = "LineString")]
     pub r#type: &'static str,
     /// [Longitude, Latitude]
-    #[schema(example = json!([[5.3, 50.1], [5.300001, 50.10001]]))]
+    #[schema(example = json!([[5.3, 50.1], [5.300_001, 50.10001]]))]
     pub coordinates: Vec<(f64, f64)>,
 }
 
@@ -49,7 +51,7 @@ pub struct GeoJsonFeature<P, G> {
 }
 
 impl<P, G> GeoJsonFeature<P, G> {
-    pub fn from_geom_props(geom: G, properties: P) -> Self {
+    pub const fn from_geom_props(geom: G, properties: P) -> Self {
         Self {
             r#type: "Feature",
             geometry: geom,
@@ -61,7 +63,7 @@ impl<P, G> GeoJsonFeature<P, G> {
 pub type PointGeoJsonFeature<P> = GeoJsonFeature<P, PointGeometry>;
 pub type LineStringGeoJsonFeature<P> = GeoJsonFeature<P, LineStringGeometry>;
 
-/// A GeoJSON Feature collection
+/// A `GeoJSON` Feature collection
 #[derive(Serialize, ToSchema)]
 pub struct GeoJsonFeatureCollection<P, G> {
     #[schema(example = "FeatureCollection")]

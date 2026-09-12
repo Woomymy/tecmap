@@ -12,7 +12,7 @@ pub struct Viewbox {
 impl Default for Viewbox {
     /// Returns a belgium-sized viewbox
     fn default() -> Self {
-        Viewbox {
+        Self {
             min_lon: 2.1,
             min_lat: 49.2,
             max_lon: 6.7,
@@ -25,7 +25,8 @@ impl Viewbox {
     /// Returns whether this viewbox is fully contained within `other`.
     ///
     /// Reversed bounds are normalized
-    pub fn fits_in(&self, other: &Viewbox) -> bool {
+    #[must_use]
+    pub fn fits_in(&self, other: &Self) -> bool {
         // Normalize the bounds (prevent NaN, min > max, ...)
         let Some(other_normal) = other.normalized() else {
             return false;
@@ -43,8 +44,9 @@ impl Viewbox {
     /// Normalize the viewbox
     ///
     /// Returns None if any value is not fini
-    /// Returns Some(Viewbox) with min_x < max_x otherwise
-    fn normalized(&self) -> Option<Viewbox> {
+    /// Returns Some(Viewbox) with `min_x` < `max_x` otherwise
+    #[must_use]
+    const fn normalized(&self) -> Option<Self> {
         if !self.min_lat.is_finite()
             || !self.max_lat.is_finite()
             || !self.min_lon.is_finite()
@@ -53,7 +55,7 @@ impl Viewbox {
             return None;
         }
 
-        Some(Viewbox {
+        Some(Self {
             min_lat: self.min_lat.min(self.max_lat),
             max_lat: self.max_lat.max(self.min_lat),
             min_lon: self.min_lon.min(self.max_lon),
@@ -62,7 +64,8 @@ impl Viewbox {
     }
 
     /// Returns a belgium-sized viewbox
-    pub fn belgium() -> Viewbox {
-        Viewbox::default()
+    #[must_use]
+    pub fn belgium() -> Self {
+        Self::default()
     }
 }

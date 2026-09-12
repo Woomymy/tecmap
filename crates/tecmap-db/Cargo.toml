@@ -1,7 +1,13 @@
 [package]
 name = "tecmap-db"
-version = "0.1.0"
+description = "Diesel structures for TECMap"
 edition = "2024"
+keywords = ["db", "tecmap"]
+categories = ["db", "tecmap"]
+version.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
 
 [dependencies]
 diesel.workspace = true
@@ -13,3 +19,6 @@ chrono.workspace = true
 utoipa.workspace = true
 tecmap-macros.workspace = true
 tecmap-common.workspace = true
+
+[lints]
+workspace = true

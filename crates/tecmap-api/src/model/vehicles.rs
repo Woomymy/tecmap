@@ -42,6 +42,12 @@ pub struct VehiclePointProperties {
     pub next_stop: Option<u32>,
 }
 
+/// Fetches all the vehicles in viewbox from Redis
+/// 
+/// # Errors
+/// 
+/// - Redis connection errors
+/// - Serde deserialization errors
 pub async fn fetch_vehicles_in_viewbox(
     connection: &mut ConnectionManager,
     viewbox: &Viewbox,

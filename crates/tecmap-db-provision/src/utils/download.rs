@@ -1,3 +1,6 @@
+// Download percentages should not be precise
+#![allow(clippy::cast_possible_truncation)]
+#![allow(clippy::cast_precision_loss)]
 use futures_util::StreamExt;
 use sloggrs::info;
 use std::path;
@@ -18,7 +21,7 @@ pub async fn download_gtfs_zip_from_tec() -> Result<fs::File, ProvisionError> {
     if output_path.exists() {
         info!("Found old GTFS... Deleting");
         fs::remove_file(output_path).await?;
-        info!("Deleted file")
+        info!("Deleted file");
     }
 
     let mut destination = fs::OpenOptions::new()

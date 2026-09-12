@@ -39,10 +39,10 @@ pub struct Stop {
     #[schema(example = "Boulevard Winston Churchill")]
     pub desc: Option<String>,
     /// Latitude of the stop
-    #[schema(example = 50.460984)]
+    #[schema(example = 50.460_984)]
     pub lat: Option<f64>,
     /// Longitude of the stop
-    #[schema(example = 3.955456)]
+    #[schema(example = 3.955_456)]
     pub lon: Option<f64>,
     #[schema(ignore)]
     #[serde(skip)]
@@ -50,7 +50,7 @@ pub struct Stop {
     /// The stop zone id
     #[schema(example = "3101")]
     pub zone_id: String,
-    /// The GTFS LocationType
+    /// The GTFS `LocationType`
     #[schema(example = LocationType::StopOrPlatform)]
     pub location_type: Option<LocationType>,
     /// GTFS parent station id (if applicable)

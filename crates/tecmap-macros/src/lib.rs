@@ -27,7 +27,15 @@ fn document_attributes_to_string(attrs: &[Attribute]) -> String {
         .join("\n")
 }
 
+/// Implements Utoipa schema, serde repr and FromSql/ToSql functions on an i16 enum
+///
+/// # Panics
+///
+/// - If not used on an enum
+/// - If a variant is not i16
+/// - If a variant name is not a string
 #[proc_macro_attribute]
+#[allow(clippy::too_many_lines)]
 pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input_tokens as DeriveInput);
     let enum_name = &input.ident;
@@ -59,10 +67,10 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
             }) = lit
             {
                 number.base10_parse::<i16>().unwrap_or_else(|_| {
-                    panic!("{} variants must be i16", v_ident);
+                    panic!("{v_ident} variants must be i16");
                 })
             } else {
-                panic!("All enum variants of {} should be strings", v_ident);
+                panic!("All enum variants of {v_ident} should be strings");
             }
         } else {
             current_dis + 1
@@ -155,6 +163,12 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
     }.into()
 }
 
+/// Implments `EnumAsStr` on an enum
+///
+/// # Panics
+///
+/// - Any variant has no discriminator / is not an i16
+/// - Any variant name is not a string
 #[proc_macro_derive(EnumAsStr)]
 pub fn derive_enum_as_str(input_tokens: TokenStream) -> TokenStream {
     let input = parse_macro_input!(input_tokens as DeriveInput);
@@ -166,7 +180,7 @@ pub fn derive_enum_as_str(input_tokens: TokenStream) -> TokenStream {
         panic!("#[derive(EnumAsStr)] Can only be used on enums!");
     };
 
-    let mut match_arms = vec!();
+    let mut match_arms = vec![];
 
     for variant in variants {
         let v_ident = &variant.ident;
@@ -177,13 +191,13 @@ pub fn derive_enum_as_str(input_tokens: TokenStream) -> TokenStream {
             }) = lit
             {
                 number.base10_parse::<i16>().unwrap_or_else(|_| {
-                    panic!("{} variants must be i16", v_ident);
+                    panic!("{v_ident} variants must be i16");
                 })
             } else {
-                panic!("All enum variants of {} should be strings", v_ident);
+                panic!("All enum variants of {v_ident} should be strings");
             }
         } else {
-            panic!("All enum variants of {} should have discriminants", v_ident);
+            panic!("All enum variants of {v_ident} should have discriminants");
         };
 
         match_arms.push(quote! {
@@ -199,5 +213,6 @@ pub fn derive_enum_as_str(input_tokens: TokenStream) -> TokenStream {
                 }
             }
         }
-    }.into()
+    }
+    .into()
 }

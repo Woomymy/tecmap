@@ -2,8 +2,8 @@ use std::collections::HashMap;
 
 use redis::FromRedisValue;
 use serde::{Deserialize, Serialize};
-use tecmap_db::enums::{StopScheduleRelationship, TripScheduleRelationship};
 use tecmap_common::EnumAsStr;
+use tecmap_db::enums::{StopScheduleRelationship, TripScheduleRelationship};
 
 #[derive(Serialize, Deserialize)]
 pub struct VehicleDto {
@@ -37,6 +37,7 @@ pub struct TripUpdateData<'a> {
 }
 
 impl<'a> TripUpdateData<'a> {
+    #[must_use]
     pub fn to_redis_pairs(&self) -> [(&'static str, &'a str); 3] {
         [
             ("start_time", self.start_time),
@@ -53,13 +54,15 @@ pub struct TripPointData {
 }
 
 impl TripPointData {
+    #[must_use]
     pub fn new(short_name: String, color: Option<String>) -> Self {
-        TripPointData {
-            color: color.unwrap_or(String::from("FFFFFF")),
+        Self {
+            color: color.unwrap_or_else(|| String::from("FFFFFF")),
             short_name,
         }
     }
 
+    #[must_use]
     pub fn to_redis_pairs(&self) -> [(&'static str, String); 2] {
         [
             ("color", self.color.clone()),
@@ -70,7 +73,7 @@ impl TripPointData {
 
 impl Default for TripPointData {
     fn default() -> Self {
-        TripPointData {
+        Self {
             color: String::from("FFFFFF"),
             short_name: String::from("No"),
         }
@@ -83,7 +86,7 @@ impl FromRedisValue for TripPointData {
 
         if let (Some(color), Some(short_name)) = (pairs.remove("color"), pairs.remove("short_name"))
         {
-            Ok(TripPointData { color, short_name })
+            Ok(Self { color, short_name })
         } else {
             Err(redis::ParsingError::from(
                 "Fields `color` and `short_name` missing",

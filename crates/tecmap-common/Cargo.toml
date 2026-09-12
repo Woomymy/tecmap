@@ -1,7 +1,13 @@
 [package]
 name = "tecmap-common"
-version = "0.1.0"
+description = "Common tecmap utils"
 edition = "2024"
+keywords = ["gtfs", "tecmap"]
+categories = ["gtfs", "tecmap"]
+version.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
 
 [dependencies]
 diesel.workspace = true
@@ -13,3 +19,6 @@ utoipa.workspace = true
 [build-dependencies]
 prost-build.workspace = true
 serde.workspace = true
+
+[lints]
+workspace = true

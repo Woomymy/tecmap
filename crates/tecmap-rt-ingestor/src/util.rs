@@ -41,6 +41,12 @@ pub async fn get_route_color_and_short_name(
     }
 }
 
+/// Gets the scheduled departure time of a trip ID
+/// 
+/// # Errors
+/// 
+/// - Trip not found in database
+/// 
 pub async fn get_scheduled_departure_time(
     rd_connection: &mut ConnectionManager,
     db_connection: &mut diesel::PgConnection,
@@ -57,7 +63,7 @@ pub async fn get_scheduled_departure_time(
     let time = stop_times::table
         .select(stop_times::departure_time)
         .filter(stop_times::trip_id.eq(trip_id))
-        .filter(stop_times::stop_sequence.eq(stop_sequence as i32))
+        .filter(stop_times::stop_sequence.eq(stop_sequence.cast_signed()))
         .first::<i32>(db_connection)?;
 
     // Cache the reponse
@@ -68,6 +74,12 @@ pub async fn get_scheduled_departure_time(
     Ok(time)
 }
 
+/// Gets the scheduled arrival time of a trip ID
+/// 
+/// # Errors
+/// 
+/// - Trip not found in database
+/// 
 pub async fn get_scheduled_arrival_time(
     rd_connection: &mut ConnectionManager,
     db_connection: &mut diesel::PgConnection,
@@ -84,7 +96,7 @@ pub async fn get_scheduled_arrival_time(
     let time = stop_times::table
         .select(stop_times::arrival_time)
         .filter(stop_times::trip_id.eq(trip_id))
-        .filter(stop_times::stop_sequence.eq(stop_sequence as i32))
+        .filter(stop_times::stop_sequence.eq(stop_sequence.cast_signed()))
         .first::<i32>(db_connection)?;
 
     // Cache the reponse

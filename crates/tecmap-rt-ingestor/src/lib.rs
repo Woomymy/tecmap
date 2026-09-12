@@ -16,11 +16,18 @@ pub mod enums;
 pub mod model;
 pub mod util;
 
-use model::*;
-use util::*;
+use model::{TripPointData, VehicleDto, TripUpdateData, StopTimeUpdateDto};
+use util::get_route_color_and_short_name;
 
 pub const VEHICLE_TTL: u64 = 60;
 
+/// Start the GTFS-RT Ingestor thread
+/// 
+/// This thread fetches GTFS-RT from LETEC and stores it in the redis cache
+/// 
+/// # Panics
+/// - A fatal error makes the thread crash
+#[allow(clippy::too_many_lines)]
 pub async fn start_gtfs_rt_ingestor_worker(
     mut connection: ConnectionManager,
     dbpool: DbPool,
@@ -60,7 +67,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
         let mut pipe = redis::pipe();
 
         let mut vehicles_updated = false;
-        let now = Local::now().naive_local().and_utc().timestamp() as u64;
+        let now = Local::now().naive_local().and_utc().timestamp().cast_unsigned();
 
         let mut trips_updated = false;
         let mut trip_top_delay = 0;
@@ -89,8 +96,8 @@ pub async fn start_gtfs_rt_ingestor_worker(
                     let vehicle = VehicleDto {
                         trip_id: v_trip.trip_id().to_string(),
                         vehicle_id: v_desc.id().to_string(),
-                        pos_lat: v_pos.latitude as f64,
-                        pos_lon: v_pos.longitude as f64,
+                        pos_lat: f64::from(v_pos.latitude),
+                        pos_lon: f64::from(v_pos.longitude),
                         speed: v_pos.speed(),
                         bearing: v_pos.bearing(),
                         next_stop_id: vehicle.stop_id,
@@ -145,22 +152,10 @@ pub async fn start_gtfs_rt_ingestor_worker(
                 let stop_times_key = RedisKey::RtStopTimesUpdates(trip_id);
 
                 for stu in &trip_update.stop_time_update {
-                    let stop_id = match &stu.stop_id {
-                        Some(id) => id,
-                        None => continue,
-                    };
-
-                    let stop_sequence = stu.stop_sequence() as i32;
-
-                    let arr_delay = match stu.arrival {
-                        Some(a) => a.delay(),
-                        None => 0,
-                    };
-
-                    let dep_delay = match stu.departure {
-                        Some(d) => d.delay(),
-                        None => arr_delay,
-                    };
+                    let Some(stop_id) = &stu.stop_id else { continue };
+                    let arr_delay = stu.arrival.map_or(0, |d| d.delay());
+                    let dep_delay = stu.departure.map_or(arr_delay, |d| d.delay());
+                    let stop_sequence = stu.stop_sequence().cast_signed();
 
                     trip_top_delay = trip_top_delay.max(dep_delay);
 
@@ -169,8 +164,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         stop_sequence,
                         arrival_delay: arr_delay,
                         departure_delay: dep_delay,
-                        schedule_relationship: stu
-                            .schedule_relationship().into(),
+                        schedule_relationship: stu.schedule_relationship().into(),
                     };
 
                     if let Ok(json) = serde_json::to_string(&dto) {

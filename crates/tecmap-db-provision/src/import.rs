@@ -175,12 +175,12 @@ pub fn import_shapes(
     info!("Updating shapes lines");
     // Update shapes lines
     sql_query(
-        r#"
+        r"
         INSERT INTO shapes_lines (id, line_geom)
             SELECT id, ST_MakeLine(pt_geom ORDER BY pt_sequence) AS line_geom
             FROM shapes
             GROUP BY id;
-        "#,
+        ",
     )
     .execute(connection)?;
 

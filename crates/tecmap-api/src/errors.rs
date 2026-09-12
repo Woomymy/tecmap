@@ -31,11 +31,11 @@ pub enum ApiError {
 impl ResponseError for ApiError {
     fn error_response(&self) -> actix_web::HttpResponse<actix_web::body::BoxBody> {
         let message = match *self {
-            ApiError::DbPool(_)
-            | ApiError::DbTransaction(_)
-            | ApiError::RedisError(_)
-            | ApiError::SerdeError(_) => "Une erreur interne est survenue".to_string(),
-            ApiError::NotFound(_) | ApiError::BadRequest(_) => self.to_string(),
+            Self::DbPool(_)
+            | Self::DbTransaction(_)
+            | Self::RedisError(_)
+            | Self::SerdeError(_) => "Une erreur interne est survenue".to_string(),
+            Self::NotFound(_) | Self::BadRequest(_) => self.to_string(),
         };
 
         eprintln!("{}", *self);
@@ -50,12 +50,12 @@ impl ResponseError for ApiError {
 
     fn status_code(&self) -> actix_web::http::StatusCode {
         match *self {
-            ApiError::DbTransaction(_) => StatusCode::INTERNAL_SERVER_ERROR,
-            ApiError::DbPool(_) => StatusCode::INTERNAL_SERVER_ERROR,
-            ApiError::RedisError(_) => StatusCode::INTERNAL_SERVER_ERROR,
-            ApiError::SerdeError(_) => StatusCode::INTERNAL_SERVER_ERROR,
-            ApiError::NotFound(_) => StatusCode::NOT_FOUND,
-            ApiError::BadRequest(_) => StatusCode::BAD_REQUEST,
+            Self::DbTransaction(_)
+            | Self::DbPool(_)
+            | Self::RedisError(_)
+            | Self::SerdeError(_)
+            | Self::NotFound(_) => StatusCode::NOT_FOUND,
+            Self::BadRequest(_) => StatusCode::BAD_REQUEST,
         }
     }
 }
@@ -67,13 +67,21 @@ pub struct DbError(pub diesel::result::Error, pub &'static str);
 impl From<DbError> for ApiError {
     fn from(DbError(err, context): DbError) -> Self {
         match err {
-            DieselError::NotFound => ApiError::NotFound(context),
-            _ => ApiError::DbTransaction(err),
+            DieselError::NotFound => Self::NotFound(context),
+            _ => Self::DbTransaction(err),
         }
     }
 }
 
+/// Utilities to improve diesel error messages
+///
+/// `with_context`: Converts to a `DbError`
 pub trait DieselResultExt<T> {
+    /// Adds a "context" (pointed resources) for table errors
+    ///
+    /// # Errors
+    ///
+    /// None
     fn with_context(self, context: &'static str) -> Result<T, DbError>;
 }
 

@@ -67,9 +67,9 @@ async fn get_next_busses(
     let now = Local::now()
         .naive_local()
         .with_second(0)
-        .unwrap_or(Local::now().naive_local());
+        .unwrap_or_else(|| Local::now().naive_local());
 
-    let mut seconds_from_midnight = now.num_seconds_from_midnight() as i32;
+    let mut seconds_from_midnight = now.num_seconds_from_midnight().cast_signed();
 
     // Because services date from yesterday
     if now.hour() < 4 {

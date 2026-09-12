@@ -8,6 +8,7 @@ use diesel::{
 
 use crate::schema::calendar_services;
 
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Insertable, Identifiable, Queryable, QueryableByName, Selectable)]
 #[diesel(
     table_name = calendar_services,

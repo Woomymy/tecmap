@@ -9,6 +9,12 @@ members = [
     "crates/tecmap-rt-ingestor"
 ]
 
+[workspace.package]
+version = "1.0.0"
+readme = "README.md"
+repository = "https://github.com/Woomymy/tecmap"
+license = "MIT"
+
 [workspace.dependencies]
 diesel = { version = "2.2.0", features = ["postgres", "r2d2", "chrono"] }
 diesel_migrations = "2.2.0"
@@ -30,3 +36,17 @@ tecmap-macros = { path = "crates/tecmap-macros" }
 tracing = "0.1.44"
 reqwest = { version = "0.13.4", features = ["stream"] }
 futures-util = "0.3.34"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = 0 }
+pedantic = { level = "warn", priority = 0 }
+nursery = { level = "warn", priority = 0 }
+cargo = { level = "warn", priority = 0 }
+
+[workspace.lints.clippy.multiple_crate_versions]
+level = "allow"
+priority = 1
+
+[workspace.lints.clippy.future_not_send]
+level = "allow"
+priority = 1

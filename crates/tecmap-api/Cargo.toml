@@ -1,8 +1,13 @@
 [package]
 name = "tecmap-api"
 description = "API for real-time and static tec busses"
-version = "0.1.0"
 edition = "2024"
+keywords = ["gtfs", "tecmap"]
+categories = ["gtfs", "tecmap"]
+version.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
 
 [dependencies]
 actix-web = "4"
@@ -26,3 +31,6 @@ futures-util.workspace = true
 utoipa.workspace = true
 utoipa-swagger-ui = { version = "9.0.2", features = ["actix-web"] }
 utoipa-actix-web = "0.1.2"
+
+[lints]
+workspace = true

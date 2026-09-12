@@ -77,7 +77,7 @@ pub async fn vehicles_positions_websocket(
                                     }
                         },
                         _ => {}
-                    };
+                    }
                 }
                 else => break,
             }

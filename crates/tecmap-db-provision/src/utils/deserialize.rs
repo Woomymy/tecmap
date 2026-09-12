@@ -37,6 +37,6 @@ where
     match s.trim() {
         "1" | "true" => Ok(true),
         "0" | "false" => Ok(false),
-        _ => Err(serde::de::Error::custom(format!("Invalid boolean: {}", s))),
+        _ => Err(serde::de::Error::custom(format!("Invalid boolean: {s}"))),
     }
 }

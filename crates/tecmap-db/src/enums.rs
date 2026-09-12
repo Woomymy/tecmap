@@ -14,19 +14,21 @@ pub enum TripScheduleRelationship {
     New,
 }
 
-impl From<tecmap_common::proto::trip_descriptor::ScheduleRelationship> for TripScheduleRelationship {
+impl From<tecmap_common::proto::trip_descriptor::ScheduleRelationship>
+    for TripScheduleRelationship
+{
     fn from(value: tecmap_common::proto::trip_descriptor::ScheduleRelationship) -> Self {
-        use tecmap_common::proto::trip_descriptor::ScheduleRelationship::*;
+        use tecmap_common::proto::trip_descriptor::ScheduleRelationship as SR;
         match value {
-            Scheduled => TripScheduleRelationship::Scheduled,
+            SR::Scheduled => Self::Scheduled,
             #[allow(deprecated)]
-            Added => TripScheduleRelationship::Added,
-            Unscheduled => TripScheduleRelationship::Unscheduled,
-            Canceled => TripScheduleRelationship::Canceled,
-            Replacement => TripScheduleRelationship::Replacement,
-            Duplicated => TripScheduleRelationship::Duplicated,
-            Deleted => TripScheduleRelationship::Deleted,
-            New => TripScheduleRelationship::New
+            SR::Added => Self::Added,
+            SR::Unscheduled => Self::Unscheduled,
+            SR::Canceled => Self::Canceled,
+            SR::Replacement => Self::Replacement,
+            SR::Duplicated => Self::Duplicated,
+            SR::Deleted => Self::Deleted,
+            SR::New => Self::New,
         }
     }
 }
@@ -39,14 +41,18 @@ pub enum StopScheduleRelationship {
     Unscheduled,
 }
 
-impl From<tecmap_common::proto::trip_update::stop_time_update::ScheduleRelationship> for StopScheduleRelationship {
-    fn from(value: tecmap_common::proto::trip_update::stop_time_update::ScheduleRelationship) -> Self {
-        use tecmap_common::proto::trip_update::stop_time_update::ScheduleRelationship::*;
+impl From<tecmap_common::proto::trip_update::stop_time_update::ScheduleRelationship>
+    for StopScheduleRelationship
+{
+    fn from(
+        value: tecmap_common::proto::trip_update::stop_time_update::ScheduleRelationship,
+    ) -> Self {
+        use tecmap_common::proto::trip_update::stop_time_update::ScheduleRelationship as SR;
         match value {
-            Scheduled => StopScheduleRelationship::Scheduled,
-            Skipped => StopScheduleRelationship::Skipped,
-            NoData => StopScheduleRelationship::NoData,
-            Unscheduled => StopScheduleRelationship::Unscheduled
+            SR::Scheduled => Self::Scheduled,
+            SR::Skipped => Self::Skipped,
+            SR::NoData => Self::NoData,
+            SR::Unscheduled => Self::Unscheduled,
         }
     }
 }

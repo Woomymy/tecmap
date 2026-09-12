@@ -1,8 +1,13 @@
 [package]
 name = "tecmap-db-provision"
-version = "0.1.0"
 edition = "2024"
 description = "Tools to provision database with gtfs feed"
+keywords = ["gtfs", "tecmap"]
+categories = ["gtfs", "tecmap"]
+version.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
 
 [dependencies]
 csv = "1.4.0"
@@ -20,3 +25,6 @@ sloggrs = "0.1.0"
 futures-util.workspace = true
 tokio-util = { version = "0.7", features = ["compat"] }
 futures-lite = "2.6.1"
+
+[lints]
+workspace = true

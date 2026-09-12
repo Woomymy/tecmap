@@ -57,12 +57,12 @@ pub struct StaticVehicleVisit {
 #[derive(Debug, Serialize, ToSchema, Clone)]
 pub struct RealTimeVehicleVisit {
     #[serde(flatten)]
-    pub _theorical: StaticVehicleVisit,
+    theorical: StaticVehicleVisit,
     /// The arrival delay (if any)
     pub arrival_delay: i32,
     /// The departure delay (if any)
     pub departure_delay: i32,
-    /// GTFS ScheduleRelationship
+    /// GTFS `ScheduleRelationship`
     pub schedule_relationship: StopScheduleRelationship,
     /// True if the response data is from real time sources
     pub real_time: bool,
@@ -72,20 +72,20 @@ impl ops::Deref for RealTimeVehicleVisit {
     type Target = StaticVehicleVisit;
 
     fn deref(&self) -> &Self::Target {
-        &self._theorical
+        &self.theorical
     }
 }
 
 impl ops::DerefMut for RealTimeVehicleVisit {
     fn deref_mut(&mut self) -> &mut Self::Target {
-        &mut self._theorical
+        &mut self.theorical
     }
 }
 
 impl From<StaticVehicleVisit> for RealTimeVehicleVisit {
     fn from(value: StaticVehicleVisit) -> Self {
         Self {
-            _theorical: value,
+            theorical: value,
             arrival_delay: 0,
             departure_delay: 0,
             schedule_relationship: StopScheduleRelationship::Scheduled,
@@ -95,6 +95,10 @@ impl From<StaticVehicleVisit> for RealTimeVehicleVisit {
 }
 
 /// Get the next visits of a stop in database
+///
+/// # Errors
+///
+/// - Diesel Errors
 pub fn get_next_stop_visits_from_db(
     connection: &mut PgConnection,
     target_stop_id: &str,

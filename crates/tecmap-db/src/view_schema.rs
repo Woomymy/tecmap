@@ -1,4 +1,5 @@
 diesel::table! {
+    #[allow(clippy::wildcard_imports)]
     use diesel::sql_types::*;
 
     stop_lines (stop_id, route_short_name) {

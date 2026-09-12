@@ -41,13 +41,13 @@ pub struct StopTime {
     /// The GTFS stop id
     #[schema(example = "H1ms290a")]
     pub stop_id: String,
-    /// The stop_sequence of the stop in the trip
+    /// The `stop_sequence` of the stop in the trip
     #[schema(example = 2)]
     pub stop_sequence: i32,
-    /// The GTFS PickUpType for the stop
+    /// The GTFS `PickUpType` for the stop
     #[schema(example = 0)]
     pub pickup_type: PickUpType,
-    /// The GTFS DropOffType for the stop
+    /// The GTFS `DropOffType` for the stop
     #[schema(example = 0)]
     pub drop_off_type: DropOffType,
 }

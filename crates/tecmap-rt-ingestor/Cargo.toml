@@ -1,7 +1,13 @@
 [package]
 name = "tecmap-rt-ingestor"
-version = "0.1.0"
+description = "Tecmap GTFS-RT feed processor"
 edition = "2024"
+keywords = ["gtfs", "tecmap"]
+categories = ["gtfs", "tecmap"]
+version.workspace = true
+repository.workspace = true
+license.workspace = true
+readme.workspace = true
 
 [dependencies]
 redis.workspace = true
@@ -16,3 +22,6 @@ serde_json.workspace = true
 diesel.workspace = true
 tracing.workspace = true
 reqwest.workspace = true
+
+[lints]
+workspace = true

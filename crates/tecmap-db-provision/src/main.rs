@@ -1,3 +1,5 @@
+#![allow(clippy::wildcard_imports)] // Allow it for Diesel DSL
+
 use diesel::dsl::insert_into;
 use diesel::{Connection, OptionalExtension, PgConnection, RunQueryDsl, SelectableHelper};
 use diesel::{prelude::*, update};
@@ -24,7 +26,7 @@ use crate::utils::error::ProvisionError;
 async fn main() -> Result<(), ProvisionError> {
     sloggrs::init!();
 
-    let db_url = env::var("DATABASE_URL").unwrap_or(String::from(""));
+    let db_url = env::var("DATABASE_URL").unwrap_or_else(|_| String::new());
     let mut connection = PgConnection::establish(&db_url)?;
     let mut args = env::args();
 
@@ -52,7 +54,7 @@ async fn main() -> Result<(), ProvisionError> {
         .select(FeedInfo::as_select())
         .get_result(&mut connection)
         .optional()?
-        .unwrap_or(FeedInfo {
+        .unwrap_or_else(|| FeedInfo {
             feed_start_date: String::from("0"),
         });
 

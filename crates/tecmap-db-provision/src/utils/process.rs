@@ -53,12 +53,12 @@ pub async fn unzip_file(zip_file: fs::File) -> Result<(path::PathBuf, String), P
     fs::create_dir_all(&output_dir).await?;
 
     for (idx, cdr) in archive.cdrs().to_vec().into_iter().enumerate() {
-        let file_name = match cdr.insecure_file_name.clone() {
-            ZipString::UTF8(s) => s,
-            _ => {
-                return Err(ProvisionError::GtfsFeed("Invalid file names"));
-            }
-        };
+        let file_name;
+        if let ZipString::UTF8(s) = cdr.insecure_file_name {
+            file_name = s;
+        } else {
+            return Err(ProvisionError::GtfsFeed("Invalid file names"));
+        }
         let file_path = output_dir.join(&file_name);
 
         info!("Writing {}", &file_name);
@@ -72,7 +72,7 @@ pub async fn unzip_file(zip_file: fs::File) -> Result<(path::PathBuf, String), P
         let mut zipfile_reader = archive.file(idx).await?.compat();
         tokio::io::copy(&mut zipfile_reader, &mut file).await?;
 
-        info!("Wrote {}", &file_name)
+        info!("Wrote {file_name}");
     }
 
     info!("Finished writing zip");

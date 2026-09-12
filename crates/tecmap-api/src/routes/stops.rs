@@ -81,11 +81,7 @@ async fn get_next_busses(
     let mut static_next = web::block(move || -> Result<_, ApiError> {
         let start_ts = seconds_from_midnight - top_delay;
         // From now to service end
-        let end_ts = if now.hour() < 4 {
-            4 * 60 * 60
-        } else {
-            (24 * 60 * 60) + (4 * 60 * 60)
-        };
+        let end_ts = (24 * 60 * 60) + (4 * 60 * 60);
 
         let mut conn = pool.get().map_err(ApiError::DbPool)?;
         Ok(
@@ -130,8 +126,8 @@ async fn get_next_busses(
     }
 
     // Finally sort by arrival time
-    static_next.retain(|b| b.departure_time >= seconds_from_midnight);
-    static_next.sort_by_key(|b| b.arrival_time);
+    static_next.retain(|b| b.departure_time >= seconds_from_midnight % (24 * 60 * 60));
+    static_next.sort_by_key(|b| b.departure_time);
     static_next.truncate(10);
 
     Ok(HttpResponse::Ok().json(static_next))

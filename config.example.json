@@ -1,0 +1,9 @@
+{
+    "database_url": "",
+    "cors_origin": "*",
+    "redis_url": "",
+    "vehicles_url": "",
+    "trip_updates_url": "",
+    "log_filter": "info",
+    "static_path": "static"
+}

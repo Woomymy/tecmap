@@ -18,4 +18,4 @@ COPY ./static /usr/src/tecmap-static
 
 ENV STATIC_PATH=/usr/src/tecmap-static
 
-CMD ["/usr/bin/tecmap-api"]
+CMD ["/usr/bin/tecmap-api", "/etc/tecmap.json"]

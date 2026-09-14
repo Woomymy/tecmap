@@ -137,7 +137,7 @@ async fn get_next_busses(
 #[utoipa::path(
     params(StopQuery),
     responses(
-        (status = 200, description = "Details of the stop", body = Vec<StopsDetailsResponse>),
+        (status = 200, description = "Details of the stop", body = StopsDetailsResponse),
         (status = 404, description = "Stop was not found", body = ApiErrorResponse),
         (status = 500, description = "Internal error occurred", body = ApiErrorResponse)
     ),

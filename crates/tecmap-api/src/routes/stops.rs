@@ -2,7 +2,7 @@ use actix_web::{HttpResponse, Responder, get, web};
 use chrono::{Local, Timelike};
 use diesel::prelude::*;
 use redis::{AsyncCommands, aio::ConnectionManager};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use serde_json::json;
 use tecmap_common::DbPool;
 use tecmap_db::{
@@ -15,7 +15,7 @@ use tecmap_db::{
     view_schema::stop_lines,
 };
 use tecmap_rt_ingestor::{enums::RedisKey, model::StopTimeUpdateDto};
-use utoipa::{IntoParams, ToSchema};
+use utoipa::IntoParams;
 use utoipa_actix_web::{scope, service_config::ServiceConfig};
 
 use crate::{
@@ -25,6 +25,7 @@ use crate::{
             GeoJsonFeature, GeoJsonFeatureCollection, PointGeoJsonFeature,
             PointGeoJsonFeatureCollection, PointGeometry,
         },
+        responses::CountResponse,
         stop::{StopPointProperties, StopsDetailsResponse},
         viewbox::Viewbox,
     },
@@ -170,17 +171,10 @@ async fn get_stop_details(
     Ok(HttpResponse::Ok().json(details))
 }
 
-#[derive(Serialize, ToSchema)]
-pub struct StopsCountResponse {
-    /// Number of stops in the database
-    #[schema(example = 42)]
-    count: i64,
-}
-
 /// Get the number of stops in the database
 #[utoipa::path(
     responses(
-        (status = 200, description = "The stops count", body = StopsCountResponse),
+        (status = 200, description = "The stops count", body = CountResponse),
         (status = 500, description = "An internal error occurred", body = ApiErrorResponse)
     ),
     tag = "Stops"
@@ -196,7 +190,7 @@ async fn get_stops_count(pool: web::Data<DbPool>) -> actix_web::Result<impl Resp
     })
     .await??;
 
-    Ok(HttpResponse::Ok().json(StopsCountResponse { count }))
+    Ok(HttpResponse::Ok().json(CountResponse { count }))
 }
 
 /// Get all the stops in a viewbox

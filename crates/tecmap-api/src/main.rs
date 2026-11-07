@@ -91,6 +91,7 @@ async fn main() -> std::io::Result<()> {
                     .configure(routes::stops::config)
                     .configure(routes::vehicles::config)
                     .configure(routes::trips::config)
+                    .configure(routes::routes::config)
                     .service(ws::vehicles_positions_websocket),
             )
             .openapi_service(|api| {

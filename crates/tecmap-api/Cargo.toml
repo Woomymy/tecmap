@@ -12,10 +12,10 @@ readme.workspace = true
 [dependencies]
 actix-web = "4"
 actix-cors = "0.7.1"
-actix-files = "0.7.0"
 tecmap-common.workspace = true
 tecmap-db.workspace = true
 tecmap-rt-ingestor.workspace = true
+tecmap-db-provision.workspace = true
 diesel.workspace = true
 thiserror.workspace = true
 serde.workspace = true

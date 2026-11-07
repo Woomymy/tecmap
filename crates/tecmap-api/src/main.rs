@@ -1,12 +1,15 @@
-use std::{env, io, fs};
+use std::{env, fs, io};
 
 use actix_cors::Cors;
-use actix_files::Files;
 use actix_web::{App, HttpServer, web};
 use diesel::{PgConnection, r2d2};
-use tecmap_api::{app_config::AppConfig, routes::{self, ws}};
+use tecmap_api::{
+    app_config::AppConfig,
+    routes::{self, ws},
+};
+use tecmap_db_provision::start_provision_thread;
 use tecmap_rt_ingestor::{enums::IngestorMessage, start_gtfs_rt_ingestor_worker};
-use tokio::{sync::broadcast};
+use tokio::sync::broadcast;
 use tracing::info;
 use tracing_actix_web::TracingLogger;
 use utoipa::OpenApi;
@@ -90,7 +93,6 @@ async fn main() -> std::io::Result<()> {
                 SwaggerUi::new("/swagger-ui/{_:.*}").url("/api-doc/openapi.json", api)
             })
             .into_app()
-            .service(Files::new("/", &config.static_path).index_file("index.html"))
     })
     .bind(("0.0.0.0", 8080))?
     .run()

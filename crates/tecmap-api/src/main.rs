@@ -16,6 +16,8 @@ use utoipa::OpenApi;
 use utoipa_actix_web::AppExt;
 use utoipa_swagger_ui::SwaggerUi;
 
+const AUTO_PROVISION_PATH: &'static str = "/usr/bin/tecmap-db-provision";
+
 #[derive(OpenApi)]
 #[openapi(info(title = "TECMap API", description = "Hello"))]
 struct Api;
@@ -50,6 +52,8 @@ async fn main() -> std::io::Result<()> {
         .unwrap();
 
     info!("Starting workers and server");
+
+    tokio::spawn(start_provision_thread(AUTO_PROVISION_PATH));
 
     tokio::spawn(start_gtfs_rt_ingestor_worker(
         redis_cm.clone(),

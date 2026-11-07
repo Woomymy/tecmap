@@ -63,9 +63,8 @@ async fn main() -> Result<(), ProvisionError> {
         feed_version_in_db.feed_start_date
     );
 
-    if feed_version == feed_version_in_db.feed_start_date
-        && std::env::var("FORCE_PROVISION").is_ok_and(|v| !v.eq_ignore_ascii_case("true"))
-    {
+    let force = std::env::var("FORCE_PROVISION").is_ok_and(|v| !v.eq_ignore_ascii_case("true"));
+    if feed_version == feed_version_in_db.feed_start_date && !force {
         info!("Both feeds have same version, skipping update");
         return Ok(());
     }

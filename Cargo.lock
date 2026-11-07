@@ -2646,6 +2646,7 @@ dependencies = [
  "serde_json",
  "tecmap-common",
  "tecmap-db",
+ "tecmap-db-provision",
  "tecmap-rt-ingestor",
  "thiserror",
  "tokio",

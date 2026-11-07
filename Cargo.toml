@@ -31,6 +31,7 @@ utoipa = { version = "5.5.0", features = ["actix_extras", "repr"] }
 tokio = { version = "1.53.1", features = ["full"]}
 tecmap-common = { path = "crates/tecmap-common" }
 tecmap-db = { path = "crates/tecmap-db" }
+tecmap-db-provision = { path = "crates/tecmap-db-provision" }
 tecmap-rt-ingestor = { path = "crates/tecmap-rt-ingestor" }
 tecmap-macros = { path = "crates/tecmap-macros" }
 tracing = "0.1.44"

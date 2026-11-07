@@ -1,5 +1,6 @@
 use redis::{AsyncTypedCommands, aio::ConnectionManager};
 use serde::Serialize;
+use tecmap_db::enums::RouteType;
 use tecmap_rt_ingestor::{enums::RedisKey, model::VehicleDto};
 use utoipa::ToSchema;
 
@@ -34,18 +35,25 @@ pub struct VehiclePointProperties {
     /// The short name of the route
     #[schema(example = "365a")]
     pub route_short_name: String,
+    /// Type of route (tram, bus, metro, ...)
+    #[schema(example = RouteType::Bus)]
+    pub route_type: RouteType,
     /// The current GTFS trip id the vehicle
     #[schema(example = "56028209-C2026-choi-Sem-N-3-12")]
     pub trip_id: String,
     /// The current stop sequence of the vehicle
     #[schema(example = 2)]
     pub next_stop: Option<u32>,
+    /// The current latitude of the vehicle
+    pub lat: f64,
+    /// The current longitude of the vehicle
+    pub lon: f64,
 }
 
 /// Fetches all the vehicles in viewbox from Redis
-/// 
+///
 /// # Errors
-/// 
+///
 /// - Redis connection errors
 /// - Serde deserialization errors
 pub async fn fetch_vehicles_in_viewbox(
@@ -119,8 +127,11 @@ pub async fn fetch_vehicles_in_viewbox(
                     is_stopped: v.is_stopped,
                     route_color: v.route_color,
                     route_short_name: v.route_short_name,
+                    route_type: v.route_type,
                     trip_id: v.trip_id,
                     next_stop: v.next_stop_sequence,
+                    lat: v.pos_lat,
+                    lon: v.pos_lon,
                 },
             )
         })

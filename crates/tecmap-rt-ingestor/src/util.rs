@@ -1,6 +1,9 @@
 use diesel::QueryDsl;
 use redis::{AsyncCommands, aio::ConnectionManager};
-use tecmap_db::schema::{routes, stop_times};
+use tecmap_db::{
+    enums::RouteType,
+    schema::{routes, stop_times},
+};
 
 use crate::{
     enums::{IngestorError, RedisKey},
@@ -8,7 +11,7 @@ use crate::{
 };
 use diesel::prelude::*;
 
-pub async fn get_route_color_and_short_name(
+pub async fn get_route_details(
     rd_connection: &mut ConnectionManager,
     db_connection: &mut diesel::PgConnection,
     route_id: &str,
@@ -21,12 +24,12 @@ pub async fn get_route_color_and_short_name(
     }
 
     match routes::table
-        .select((routes::color, routes::short_name))
+        .select((routes::color, routes::short_name, routes::type_))
         .find(route_id)
-        .get_result::<(Option<String>, String)>(db_connection)
+        .get_result::<(Option<String>, String, RouteType)>(db_connection)
     {
         Ok(data) => {
-            let keys = TripPointData::new(data.1, data.0);
+            let keys = TripPointData::new(data.1, data.0, data.2);
             let cache_key = RedisKey::StaticRoutePoint(route_id);
             let mut pipe = redis::pipe();
             pipe.hset_multiple(&cache_key, &keys.to_redis_pairs())
@@ -42,11 +45,11 @@ pub async fn get_route_color_and_short_name(
 }
 
 /// Gets the scheduled departure time of a trip ID
-/// 
+///
 /// # Errors
-/// 
+///
 /// - Trip not found in database
-/// 
+///
 pub async fn get_scheduled_departure_time(
     rd_connection: &mut ConnectionManager,
     db_connection: &mut diesel::PgConnection,
@@ -75,11 +78,11 @@ pub async fn get_scheduled_departure_time(
 }
 
 /// Gets the scheduled arrival time of a trip ID
-/// 
+///
 /// # Errors
-/// 
+///
 /// - Trip not found in database
-/// 
+///
 pub async fn get_scheduled_arrival_time(
     rd_connection: &mut ConnectionManager,
     db_connection: &mut diesel::PgConnection,

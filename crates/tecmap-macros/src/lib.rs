@@ -110,6 +110,17 @@ pub fn gtfs_enum(_attr: TokenStream, input_tokens: TokenStream) -> TokenStream {
             #(#enum_arms),*
         }
 
+        impl ::std::convert::TryFrom<i16> for #enum_name {
+            type Error = ::std::string::String;
+
+            fn try_from(value: i16) -> ::std::result::Result<Self, Self::Error> {
+                match value {
+                    #(#match_arms)*
+                    _ => Err(format!("Invalid variant for enum {}: {}", stringify!(enum_name), value))
+                }
+            }
+        }
+
         impl ::diesel::serialize::ToSql<::diesel::sql_types::SmallInt, ::diesel::pg::Pg> for #enum_name
         where
             i16: ::diesel::serialize::ToSql<::diesel::sql_types::SmallInt, ::diesel::pg::Pg>,

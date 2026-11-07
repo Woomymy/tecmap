@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use redis::FromRedisValue;
 use serde::{Deserialize, Serialize};
 use tecmap_common::EnumAsStr;
-use tecmap_db::enums::{StopScheduleRelationship, TripScheduleRelationship};
+use tecmap_db::enums::{RouteType, StopScheduleRelationship, TripScheduleRelationship};
 
 #[derive(Serialize, Deserialize)]
 pub struct VehicleDto {
@@ -18,6 +18,7 @@ pub struct VehicleDto {
     pub route_color: String,
     pub route_short_name: String,
     pub trip_id: String,
+    pub route_type: RouteType,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -51,22 +52,25 @@ impl<'a> TripUpdateData<'a> {
 pub struct TripPointData {
     pub color: String,
     pub short_name: String,
+    pub r#type: RouteType,
 }
 
 impl TripPointData {
     #[must_use]
-    pub fn new(short_name: String, color: Option<String>) -> Self {
+    pub fn new(short_name: String, color: Option<String>, r#type: RouteType) -> Self {
         Self {
             color: color.unwrap_or_else(|| String::from("FFFFFF")),
             short_name,
+            r#type,
         }
     }
 
     #[must_use]
-    pub fn to_redis_pairs(&self) -> [(&'static str, String); 2] {
+    pub fn to_redis_pairs(&self) -> [(&'static str, String); 3] {
         [
             ("color", self.color.clone()),
             ("short_name", self.short_name.clone()),
+            ("type", (self.r#type as i64).to_string()),
         ]
     }
 }
@@ -76,6 +80,7 @@ impl Default for TripPointData {
         Self {
             color: String::from("FFFFFF"),
             short_name: String::from("No"),
+            r#type: RouteType::Bus,
         }
     }
 }
@@ -84,12 +89,22 @@ impl FromRedisValue for TripPointData {
     fn from_redis_value(v: redis::Value) -> Result<Self, redis::ParsingError> {
         let mut pairs: HashMap<String, String> = FromRedisValue::from_redis_value(v)?;
 
-        if let (Some(color), Some(short_name)) = (pairs.remove("color"), pairs.remove("short_name"))
-        {
-            Ok(Self { color, short_name })
+        if let (Some(color), Some(short_name), Some(r#type)) = (
+            pairs.remove("color"),
+            pairs.remove("short_name"),
+            pairs.remove("type"),
+        ) {
+            let parsed_type = r#type
+                .parse::<i16>()
+                .map_err(|e| redis::ParsingError::from(e.to_string()))?;
+            Ok(Self {
+                color,
+                short_name,
+                r#type: RouteType::try_from(parsed_type)?,
+            })
         } else {
             Err(redis::ParsingError::from(
-                "Fields `color` and `short_name` missing",
+                "Fields `color`, `short_name` or `type` missing",
             ))
         }
     }

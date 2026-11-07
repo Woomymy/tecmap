@@ -16,15 +16,15 @@ pub mod enums;
 pub mod model;
 pub mod util;
 
-use model::{TripPointData, VehicleDto, TripUpdateData, StopTimeUpdateDto};
-use util::get_route_color_and_short_name;
+use model::{StopTimeUpdateDto, TripPointData, TripUpdateData, VehicleDto};
+use util::get_route_details;
 
 pub const VEHICLE_TTL: u64 = 60;
 
 /// Start the GTFS-RT Ingestor thread
-/// 
+///
 /// This thread fetches GTFS-RT from LETEC and stores it in the redis cache
-/// 
+///
 /// # Panics
 /// - A fatal error makes the thread crash
 #[allow(clippy::too_many_lines)]
@@ -67,7 +67,11 @@ pub async fn start_gtfs_rt_ingestor_worker(
         let mut pipe = redis::pipe();
 
         let mut vehicles_updated = false;
-        let now = Local::now().naive_local().and_utc().timestamp().cast_unsigned();
+        let now = Local::now()
+            .naive_local()
+            .and_utc()
+            .timestamp()
+            .cast_unsigned();
 
         let mut trips_updated = false;
         let mut trip_top_delay = 0;
@@ -86,12 +90,9 @@ pub async fn start_gtfs_rt_ingestor_worker(
                     let TripPointData {
                         color: route_color,
                         short_name: route_short_name,
-                    } = get_route_color_and_short_name(
-                        &mut connection,
-                        &mut db_connection,
-                        v_trip.route_id(),
-                    )
-                    .await;
+                        r#type: route_type,
+                    } = get_route_details(&mut connection, &mut db_connection, v_trip.route_id())
+                        .await;
 
                     let vehicle = VehicleDto {
                         trip_id: v_trip.trip_id().to_string(),
@@ -105,6 +106,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         is_stopped,
                         route_color,
                         route_short_name,
+                        route_type,
                     };
 
                     // Store the tripdata for the vehicle
@@ -152,7 +154,9 @@ pub async fn start_gtfs_rt_ingestor_worker(
                 let stop_times_key = RedisKey::RtStopTimesUpdates(trip_id);
 
                 for stu in &trip_update.stop_time_update {
-                    let Some(stop_id) = &stu.stop_id else { continue };
+                    let Some(stop_id) = &stu.stop_id else {
+                        continue;
+                    };
                     let arr_delay = stu.arrival.map_or(0, |d| d.delay());
                     let dep_delay = stu.departure.map_or(arr_delay, |d| d.delay());
                     let stop_sequence = stu.stop_sequence().cast_signed();

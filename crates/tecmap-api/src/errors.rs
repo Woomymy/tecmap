@@ -6,6 +6,20 @@ use diesel::result::Error as DieselError;
 use serde::Serialize;
 use utoipa::ToSchema;
 
+#[derive(Debug, thiserror::Error)]
+pub enum ConfigError {
+    #[error("Missing environment variable: {0}")]
+    Missing(&'static str),
+    #[error("Invalid value for environment variable {0}")]
+    Invalid(&'static str),
+}
+
+impl From<ConfigError> for std::io::Error {
+    fn from(value: ConfigError) -> Self {
+        Self::other(value.to_string())
+    }
+}
+
 #[derive(ToSchema, Serialize)]
 pub struct ApiErrorResponse {
     error: bool,

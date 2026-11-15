@@ -11,7 +11,7 @@ readme.workspace = true
 
 [dependencies]
 actix-web = "4"
-actix-cors = "0.7.1"
+actix-cors = "0.7.2"
 tecmap-common.workspace = true
 tecmap-db.workspace = true
 tecmap-rt-ingestor.workspace = true
@@ -23,14 +23,14 @@ chrono.workspace = true
 serde_json.workspace = true
 redis.workspace = true
 tokio.workspace = true
-actix-ws = "0.4.0"
+actix-ws = "0.4.1"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
-tracing-actix-web = "0.7.22"
+tracing-actix-web = "0.7.26"
 tracing.workspace = true
 futures-util.workspace = true
 utoipa.workspace = true
-utoipa-swagger-ui = { version = "9.0.2", features = ["actix-web"] }
-utoipa-actix-web = "0.1.2"
+utoipa-swagger-ui = { version = "10.0.2", features = ["actix-web"] }
+utoipa-actix-web = "0.2.0"
 
 [lints]
 workspace = true

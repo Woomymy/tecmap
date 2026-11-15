@@ -140,6 +140,7 @@ diesel::table! {
         location_type -> Nullable<Int2>,
         parent_station -> Nullable<Text>,
         platform_code -> Nullable<Text>,
+        wheelchair_boarding -> Int2,
     }
 }
 

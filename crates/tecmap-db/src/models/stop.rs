@@ -8,7 +8,10 @@ use postgis_diesel::types::Point;
 use serde::Serialize;
 use utoipa::ToSchema;
 
-use crate::{enums::LocationType, schema::stops};
+use crate::{
+    enums::{LocationType, WheelchairBoarding},
+    schema::stops,
+};
 
 /// Details of a stop
 #[derive(
@@ -57,6 +60,9 @@ pub struct Stop {
     pub parent_station: Option<String>,
     /// GTFS platform code (if applicable)
     pub platform_code: Option<String>,
+    /// Wheelchair boarding at the stop
+    #[schema(example = WheelchairBoarding::NoData)]
+    pub wheelchair_boarding: WheelchairBoarding,
 }
 
 #[derive(Queryable, QueryableByName, Selectable, Serialize)]

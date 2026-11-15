@@ -58,6 +58,13 @@ impl From<tecmap_common::proto::trip_update::stop_time_update::ScheduleRelations
 }
 
 #[gtfs_enum]
+pub enum WheelchairBoarding {
+    NoData,
+    StopAccessible,
+    NotAccessible,
+}
+
+#[gtfs_enum]
 pub enum PickUpType {
     Scheduled,
     NoPickUp,

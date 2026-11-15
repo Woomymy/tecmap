@@ -5,6 +5,7 @@ use diesel::{PgConnection, RunQueryDsl, insert_into, sql_query};
 use postgis_diesel::types::Point;
 use sloggrs::info;
 use tecmap_db::{
+    enums::WheelchairBoarding,
     models,
     schema::{
         agencies::dsl::*, calendar_exceptions::dsl::*, calendar_services::dsl::*, routes::dsl::*,
@@ -61,6 +62,9 @@ pub fn import_stops(
             location_type: stop.location_type,
             parent_station: stop.parent_station,
             platform_code: stop.platform_code,
+            wheelchair_boarding: stop
+                .wheelchair_boarding
+                .unwrap_or(WheelchairBoarding::NoData),
         });
 
         if new_stops.len() >= new_stops.capacity() {

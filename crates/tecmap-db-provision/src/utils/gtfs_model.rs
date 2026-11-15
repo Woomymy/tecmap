@@ -8,6 +8,7 @@ use chrono::NaiveDate;
 use serde::Deserialize;
 use tecmap_db::enums::{
     DirectionType, DropOffType, ExceptionType, LocationType, PickUpType, RouteType,
+    WheelchairBoarding,
 };
 
 #[derive(Debug, Deserialize)]
@@ -27,6 +28,7 @@ pub struct StopCsv {
     pub location_type: Option<LocationType>,
     pub parent_station: Option<String>,
     pub platform_code: Option<String>,
+    pub wheelchair_boarding: Option<WheelchairBoarding>,
 }
 
 #[derive(Debug, Deserialize)]

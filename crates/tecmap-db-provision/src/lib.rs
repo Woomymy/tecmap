@@ -5,6 +5,11 @@ use tokio::{
     time::{self, Instant},
 };
 
+///
+/// # Errors
+///
+/// - `std::io::Error` - Command excution failed
+///
 pub async fn run_provision(binary_path: &str) -> Result<(), std::io::Error> {
     let mut run_cmd = Command::new(binary_path);
 
@@ -24,14 +29,22 @@ pub async fn run_provision(binary_path: &str) -> Result<(), std::io::Error> {
     Ok(())
 }
 
-pub async fn start_provision_thread(binary_path: &str) -> Result<(), std::io::Error> {
+/// # Errors
+///
+/// - `std::io::Error` - When the provision binary can't be found or executed
+///
+/// # Panics
+///
+/// - When it can't calculate local time
+///
+pub async fn start_provision_thread(binary_path: String) -> Result<(), std::io::Error> {
     if !(fs::exists(&binary_path)?) {
         eprintln!("Provision binary not found");
         return Ok(());
     }
 
     // On the start, run at least once.
-    run_provision(binary_path).await?;
+    run_provision(&binary_path).await?;
 
     loop {
         // Wait till 03h00
@@ -51,9 +64,12 @@ pub async fn start_provision_thread(binary_path: &str) -> Result<(), std::io::Er
 
         let sleep_time = target - now;
         if sleep_time.num_seconds() > 0 {
-            time::sleep(Duration::from_secs(sleep_time.num_seconds() as u64)).await;
+            time::sleep(Duration::from_secs(
+                sleep_time.num_seconds().cast_unsigned(),
+            ))
+            .await;
         }
 
-        run_provision(binary_path).await?;
+        run_provision(&binary_path).await?;
     }
 }

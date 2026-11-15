@@ -1,4 +1,5 @@
 // @generated automatically by Diesel CLI.
+
 diesel::table! {
     use diesel::sql_types::*;
     use postgis_diesel::sql_types::*;

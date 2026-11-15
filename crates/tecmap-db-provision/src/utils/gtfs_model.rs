@@ -51,6 +51,7 @@ pub struct RouteCsv {
     pub route_type: RouteType,
     pub route_url: Option<String>,
     pub route_color: Option<String>,
+    pub route_text_color: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]

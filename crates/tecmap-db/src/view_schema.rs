@@ -6,6 +6,7 @@ diesel::table! {
         stop_id -> Varchar,
         route_short_name -> Varchar,
         route_color -> VarChar,
+        route_text_color -> VarChar,
         heading -> Nullable<Varchar>,
     }
 }

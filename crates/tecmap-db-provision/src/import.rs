@@ -133,6 +133,7 @@ pub fn import_routes(
             route_type: route.route_type,
             url: route.route_url,
             color: route.route_color,
+            text_color: route.route_text_color,
         });
 
         if collected.len() >= collected.capacity() {

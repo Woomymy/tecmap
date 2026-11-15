@@ -32,6 +32,9 @@ pub struct VehiclePointProperties {
     /// The color of the route
     #[schema(example = "ff00ff")]
     pub route_color: String,
+    /// The text color used to write on the route color
+    #[schema(example = "000000")]
+    pub route_text_color: String,
     /// The short name of the route
     #[schema(example = "365a")]
     pub route_short_name: String,
@@ -126,6 +129,7 @@ pub async fn fetch_vehicles_in_viewbox(
                     bearing: v.bearing,
                     is_stopped: v.is_stopped,
                     route_color: v.route_color,
+                    route_text_color: v.route_text_color,
                     route_short_name: v.route_short_name,
                     route_type: v.route_type,
                     trip_id: v.trip_id,

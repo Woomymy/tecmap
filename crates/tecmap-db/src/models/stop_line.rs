@@ -20,6 +20,8 @@ pub struct StopLine {
     pub route_short_name: String,
     /// The color of the route
     pub route_color: String,
+    /// Text color used to write on the route color
+    pub route_text_color: String,
     /// Headsign of the trip passing at the stop
     pub heading: Option<String>,
 }

@@ -11,7 +11,8 @@ use tokio::{
 
 use crate::utils::error::ProvisionError;
 
-pub const GTFS_ZIP_URL: &str = "https://github.com/Woomymy/tec-gtfs-enhancer/releases/download/latest/tec-gtfs-enhanced.zip";
+pub const GTFS_ZIP_URL: &str =
+    "https://github.com/Woomymy/tec-gtfs-enhancer/releases/download/latest/tec-gtfs-enhanced.zip";
 
 pub async fn download_gtfs_zip_from_gh() -> Result<fs::File, ProvisionError> {
     let output_path = path::Path::new("TEC-GTFS.zip");

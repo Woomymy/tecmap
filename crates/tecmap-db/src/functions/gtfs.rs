@@ -51,6 +51,10 @@ pub struct StaticVehicleVisit {
     #[schema(example = "ff00ff")]
     #[diesel(sql_type = Text)]
     pub route_color: String,
+    /// The route text color
+    #[schema(example = "000000")]
+    #[diesel(sql_type = Text)]
+    pub route_text_color: String,
 }
 
 /// A stop visit by a vehicle

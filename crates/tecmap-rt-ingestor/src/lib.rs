@@ -89,6 +89,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
 
                     let TripPointData {
                         color: route_color,
+                        text_color: route_text_color,
                         short_name: route_short_name,
                         r#type: route_type,
                     } = get_route_details(&mut connection, &mut db_connection, v_trip.route_id())
@@ -105,6 +106,7 @@ pub async fn start_gtfs_rt_ingestor_worker(
                         next_stop_sequence: vehicle.current_stop_sequence,
                         is_stopped,
                         route_color,
+                        route_text_color,
                         route_short_name,
                         route_type,
                     };

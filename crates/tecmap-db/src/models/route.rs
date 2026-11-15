@@ -24,4 +24,5 @@ pub struct Route {
     pub route_type: RouteType,
     pub url: Option<String>,
     pub color: Option<String>,
+    pub text_color: Option<String>,
 }

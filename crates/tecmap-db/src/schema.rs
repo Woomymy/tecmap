@@ -67,6 +67,8 @@ diesel::table! {
         url -> Nullable<Text>,
         #[max_length = 6]
         color -> Nullable<Varchar>,
+        #[max_length = 6]
+        text_color -> Nullable<Varchar>,
     }
 }
 

@@ -24,7 +24,8 @@ pub struct StaticVehicleVisit {
     #[diesel(sql_type = Text)]
     pub trip_headsign: String,
     /// The name of the last stop of the trip
-    #[schema(example = "CHARLEROI Parc (M)")]
+    /// Deprecated in favor of `trip_headsign`
+    #[schema(example = "CHARLEROI Parc (M)", deprecated)]
     #[diesel(sql_type = Text)]
     pub trip_last_stop_name: String,
     /// Arrival time in seconds after midnight

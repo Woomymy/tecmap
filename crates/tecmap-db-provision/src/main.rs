@@ -43,8 +43,8 @@ async fn main() -> Result<(), ProvisionError> {
 
         file = fs::File::open(path::Path::new(&zip_path)).await?;
     } else {
-        // Download from TEC opendata
-        file = utils::download::download_gtfs_zip_from_tec().await?;
+        // Download from tec-gtfs-enhanced GTFS
+        file = utils::download::download_gtfs_zip_from_gh().await?;
     }
 
     let (extract_dir_path, feed_version) = utils::process::unzip_file(file).await?;
